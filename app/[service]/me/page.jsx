@@ -15,6 +15,7 @@ import { useUploads } from '@/components/user/UploadProvider';
 import { cachedApi, api, errorText } from '@/lib/client/api';
 import { rememberKeyring, removeKeyring } from '@/lib/client/keyrings';
 import { hm, maskCode, md } from '@/lib/format';
+import PhotoCard from '@/components/user/gallery/PhotoCard';
 
 export default function MePage() {
   return (
@@ -177,6 +178,8 @@ function Me() {
         </div>
       )}
 
+      {!empty && <AlbumPreview d={d} code={primary} />}
+
       {d.last_visit_id && <QuickUpload d={d} code={primary} />}
 
       {/* ② 관광지별 묶음 */}
@@ -304,5 +307,56 @@ function QuickUpload({ d, code }) {
         }}
       />
     </div>
+  );
+}
+
+// 사진첩 미리보기: 최근 4장 + [전체 보기]. 사진 개수는 기록에 이미 있어서 0장이면 요청 안 보냄
+function AlbumPreview({ d, code }) {
+  const { t } = useService();
+  const uploads = useUploads();
+  const total = useMemo(() => d.sites.reduce((n, s) => n + s.dates.reduce((m, g) => m + g.visits.reduce((k, v) => k + v.photo_count, 0), 0), 0), [d]);
+  const [photos, setPhotos] = useState(null);
+
+  useEffect(() => {
+    if (!total) {
+      setPhotos([]);
+      return;
+    }
+    cachedApi(`/api/tokens/${code}/photos`, { onCached: (r) => setPhotos(r.photos) })
+      .then((r) => setPhotos(r.photos))
+      .catch(() => setPhotos([]));
+  }, [code, total]);
+  useEffect(() => {
+    if (!uploads) return undefined;
+    return uploads.onUploaded(() => api(`/api/tokens/${code}/photos`).then((r) => setPhotos(r.photos)).catch(() => {}));
+  }, [uploads, code]);
+
+  const four = (photos ?? []).slice(0, 4);
+  return (
+    <section className="album mt-6" aria-label={t.album}>
+      <div className="album-head">
+        <div>
+          <p className="album-title">{t.album}</p>
+          <p className="album-sub">사진 {total}장</p>
+        </div>
+        {total > 0 && (
+          <Link href="/me/photos" className="gbtn">
+            전체 보기
+            <span className="material-symbols-rounded" aria-hidden>
+              arrow_forward
+            </span>
+          </Link>
+        )}
+      </div>
+      {total === 0 ? (
+        <p className="album-sub mt-3" style={{ fontSize: 14, lineHeight: "20px" }}>{t.albumEmpty}</p>
+      ) : (
+        <div className="album-grid">
+          {photos == null
+            ? [0, 1].map((i) => <div key={i} className="gcard"><div className="gcard-media" data-state="loading" /></div>)
+            : four.map((p) => <PhotoCard key={p.id} compact href={`/me/visits/${p.visit_id}`} url={p.url} title={`${p.site} ${p.checkpoint}`} />)}
+        </div>
+      )}
+    </section>
   );
 }

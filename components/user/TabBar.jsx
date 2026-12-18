@@ -19,7 +19,7 @@ export default function TabBar() {
   const items = [
     { href: '/', label: t.navHome, icon: 'home', match: (p) => p === '/' },
     { href: '/regions', label: t.navPlaces, icon: 'places', match: (p) => p.startsWith('/regions') || p.startsWith('/sites') },
-    { href: '/me', label: t.navRecords, icon: 'records', match: (p) => p === '/me' || p.startsWith('/me/visits') || p.startsWith('/me/complete') || p.startsWith('/me/nearby') },
+    { href: '/me', label: t.navRecords, icon: 'records', match: (p) => p === '/me' || p.startsWith('/me/visits') || p.startsWith('/me/complete') || p.startsWith('/me/nearby') || p.startsWith('/me/photos') },
     { href: '/me/profile', label: t.navProfile, icon: 'profile', match: (p) => p.startsWith('/me/profile') },
   ];
   return (

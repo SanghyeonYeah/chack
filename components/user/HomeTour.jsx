@@ -1,17 +1,15 @@
 'use client';
-// T-U-01 착 소개(첫 방문 1회) + T-U-02 시작 화면 (관광 포털형)
-// 헤더 → 배너 → 퀵 메뉴 → 섹션(여행 코스 · 축제·행사 · 할인 가맹점) → 하단 메뉴
+// T-U-01 착 소개([사용법] 눌렀을 때만) + T-U-02 시작 화면 (관광 포털형)
+// 헤더 → 배너 → 퀵 메뉴 → 추천 여행 코스 → 하단 메뉴
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Onboarding from './Onboarding';
 import TabBar from './TabBar';
 import { useService } from './ServiceProvider';
-import { getFlag } from '@/lib/client/keyrings';
 import { cachedApi, prefetchApi } from '@/lib/client/api';
 import { mediaUrl } from '@/lib/media';
-import { DEALS, DEAL_FILTERS, FESTIVALS, FESTIVAL_FILTERS } from '@/lib/home-content';
 import PortalHeader from './portal/PortalHeader';
 import HeroSlider from './portal/HeroSlider';
 import QuickMenu from './portal/QuickMenu';
@@ -28,8 +26,9 @@ const courseMatch = {
 };
 
 export default function HomeTour() {
-  const { service, t, primary, ready, showToast } = useService();
+  const { t, primary, ready } = useService();
   const sp = useSearchParams();
+  const router = useRouter();
   const [onboard, setOnboard] = useState(null);
   const [summary, setSummary] = useState(null);
   const [sites, setSites] = useState(null);
@@ -37,13 +36,12 @@ export default function HomeTour() {
   const [sitesFailed, setSitesFailed] = useState(false);
   const [menu, setMenu] = useState(false);
   const [courseF, setCourseF] = useState('전체');
-  const [festF, setFestF] = useState('전체');
-  const [dealF, setDealF] = useState('전체');
 
+  // 첫 방문 자동 노출 안 함. 헤더/퀵 메뉴 [사용법] 으로만
   useEffect(() => {
     if (!ready) return;
-    setOnboard(sp.get('intro') === '1' || !getFlag(service, 'onboardingSeen'));
-  }, [ready, service, sp]);
+    setOnboard(sp.get('intro') === '1');
+  }, [ready, sp]);
 
   useEffect(() => {
     if (!primary) {
@@ -70,8 +68,6 @@ export default function HomeTour() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, primary]);
 
-  const soon = () => showToast('곧 열려요');
-
   const slides = useMemo(() => {
     const first = {
       key: 'start',
@@ -94,18 +90,12 @@ export default function HomeTour() {
         icon: 'landscape',
         tone: i % 2 ? 'deep' : undefined,
       }));
-    const fest = FESTIVALS[0];
-    return [first, ...picks, { key: fest.id, eyebrow: '축제·행사', title: fest.title, desc: fest.desc, onClick: soon, icon: fest.icon, tone: 'point' }];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return [first, ...picks];
   }, [sites]);
 
   const quick = [
     { key: 'regions', label: '지역별 여행', icon: 'map', href: '/regions' },
     { key: 'sites', label: `${t.place} 찾기`, icon: 'travel_explore', href: '/sites' },
-    { key: 'me', label: '내 도장', icon: 'approval', href: '/me?via=menu' },
-    { key: 'profile', label: '내 정보', icon: 'person', href: '/me/profile' },
-    { key: 'fest', label: '축제·행사', icon: 'celebration', href: '#festivals', tone: 'point' },
-    { key: 'deals', label: '할인 가맹점', icon: 'sell', href: '#deals', tone: 'point' },
     { key: 'courses', label: '여행 코스', icon: 'route', href: '#courses' },
     { key: 'help', label: '사용법', icon: 'help', href: '/?intro=1' },
   ];
@@ -120,11 +110,18 @@ export default function HomeTour() {
   ];
 
   if (onboard === null) return <div className="min-h-dvh" />;
-  if (onboard) return <Onboarding onDone={() => setOnboard(false)} />;
+  // 끝나면 ?intro=1 을 지워야 [사용법] 다시 눌렀을 때 또 열림 (같은 주소면 아무 일도 안 일어남)
+  if (onboard)
+    return (
+      <Onboarding
+        onDone={() => {
+          setOnboard(false);
+          router.replace('/', { scroll: false });
+        }}
+      />
+    );
 
   const courses = (sites ?? []).filter(courseMatch[courseF]);
-  const fests = FESTIVALS.filter((f) => festF === '전체' || f.category === festF);
-  const deals = DEALS.filter((d) => dealF === '전체' || d.category === dealF);
 
   return (
     <div className="has-tabbar">
@@ -142,7 +139,7 @@ export default function HomeTour() {
           <QuickMenu items={quick} />
         </div>
 
-        <div className="mt-10 space-y-10">
+        <div className="mt-10">
           <ContentSection
             id="courses"
             title="추천 여행 코스"
@@ -180,31 +177,6 @@ export default function HomeTour() {
             ))}
           </ContentSection>
 
-          <ContentSection
-            id="festivals"
-            title="축제·행사"
-            more={{ onClick: soon }}
-            filters={FESTIVAL_FILTERS}
-            active={festF}
-            onFilter={setFestF}
-          >
-            {fests.map((f) => (
-              <MediaCard key={f.id} title={f.title} desc={f.desc} image={f.image} icon={f.icon} tone="point" badges={f.badges} onClick={soon} />
-            ))}
-          </ContentSection>
-
-          <ContentSection
-            id="deals"
-            title="할인 가맹점"
-            more={{ onClick: soon }}
-            filters={DEAL_FILTERS}
-            active={dealF}
-            onFilter={setDealF}
-          >
-            {deals.map((d) => (
-              <MediaCard key={d.id} title={d.title} desc={d.desc} image={d.image} icon={d.icon} tone="deep" badges={d.badges} onClick={soon} />
-            ))}
-          </ContentSection>
         </div>
 
         <footer className="portal-pad mt-14 text-center caption muted">
