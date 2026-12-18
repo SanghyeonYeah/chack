@@ -63,6 +63,7 @@ export default function SitePage({ params }) {
       <div className="mt-5">
         <KakaoMap
           points={points}
+          route={s.route_path}
           center={s.lat != null ? { lat: s.lat, lng: s.lng } : undefined}
           showMe
           fallback={s.address}

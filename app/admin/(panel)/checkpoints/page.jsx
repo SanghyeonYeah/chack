@@ -1,11 +1,12 @@
 'use client';
 // T-A-04 코스 · 지점 관리 / P-A-04 지점 관리: 끌어서 순서 변경, 지도에서 좌표 찍기
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Field, ImageInput, Modal, Notice, PageHead, adminApi, errMsg, fmtTime } from '@/components/admin/ui';
 import { useAdminMe } from '@/components/admin/useAdminMe';
 import SitePicker, { useSitePick } from '@/components/admin/SitePicker';
 import KakaoPicker from '@/components/admin/KakaoPicker';
+import KakaoMap from '@/components/KakaoMap';
 
 export default function Page() {
   return <Suspense><CheckpointsAdmin /></Suspense>;
@@ -18,6 +19,7 @@ function CheckpointsAdmin() {
   const [edit, setEdit] = useState(null);
   const [msg, setMsg] = useState(null);
   const [drag, setDrag] = useState(null);
+  const [drawing, setDrawing] = useState(false);
   const place = me?.service === 'pilgrim' ? '성지' : '관광지';
 
   const load = () => {
@@ -69,6 +71,7 @@ function CheckpointsAdmin() {
     <>
       <PageHead title="지점 관리" desc="완주는 공개 지점을 모두 모으면 돼요. 지점을 나중에 추가해도 이미 완주한 기록은 그대로예요.">
         <SitePicker opts={opts} siteId={siteId} onSelect={select} label={place} />
+        <button className="btn btn-secondary" disabled={!siteId || !list} onClick={() => setDrawing(true)}>경로 그리기</button>
         <button className="btn btn-primary" disabled={!siteId} onClick={() => setEdit('new')}>+ 지점 추가</button>
       </PageHead>
       <Notice msg={msg} onClose={() => setMsg(null)} />
@@ -102,6 +105,14 @@ function CheckpointsAdmin() {
           </li>
         ))}
       </ol>
+      {drawing && (
+        <RouteEditor
+          siteId={siteId}
+          checkpoints={list ?? []}
+          onClose={() => setDrawing(false)}
+          onSaved={(cleared) => { setDrawing(false); setMsg({ text: cleared ? '경로를 지웠어요. 지점끼리 점선으로 보여요.' : '경로를 저장했어요. 사용자 지도에 바로 보여요.' }); }}
+        />
+      )}
       {edit && (
         <CheckpointForm
           cp={edit === 'new' ? null : edit}
@@ -152,6 +163,74 @@ function CheckpointForm({ cp, siteId, others, onClose, onSaved }) {
           <button className="btn btn-primary">저장</button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+// 지도를 눌러 길을 따라 점을 찍음. 지점 순서대로 실제 걷는 길 위에 찍으면 됨
+function RouteEditor({ siteId, checkpoints, onClose, onSaved }) {
+  const [route, setRoute] = useState(null);
+  const [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  // 배열이 매번 새로 만들어지면 지도가 지점에 맞춰 다시 줌함 -> 찍다가 화면 튐
+  const points = useMemo(
+    () => checkpoints.map((c, i) => ({ id: c.id, lat: c.lat, lng: c.lng, label: String(i + 1), title: c.name })),
+    [checkpoints],
+  );
+
+  useEffect(() => {
+    adminApi(`/api/admin/sites/${siteId}`)
+      .then((d) => setRoute(Array.isArray(d.site.route_path) ? d.site.route_path : []))
+      .catch((e) => setErr(errMsg(e)));
+  }, [siteId]);
+
+  const add = (la, ln) => setRoute((r) => (r && r.length < 500 ? [...r, [Number(la.toFixed(6)), Number(ln.toFixed(6))]] : r));
+  const undo = () => setRoute((r) => (r ? r.slice(0, -1) : r));
+  const save = async (next) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await adminApi(`/api/admin/sites/${siteId}`, { method: 'PUT', body: { route_path: next.length ? next : null } });
+      onSaved(!next.length);
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Ctrl+Z 로 되돌리기. 점 수십 개 찍다 보면 꼭 씀
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        undo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <Modal title="경로 그리기" onClose={onClose} width={960}>
+      <p className="small muted mb-3">
+        1번 지점부터 실제로 걷는 길을 따라 지도를 눌러 점을 찍어 주세요. 꺾이는 곳마다 찍으면 돼요.
+        다 그리면 [저장]. 비워서 저장하면 예전처럼 지점끼리 점선으로 보여요.
+      </p>
+      {route == null ? (
+        <p className="muted py-10 text-center">불러오는 중…</p>
+      ) : (
+        <KakaoMap points={points} route={route} editing onPick={add} height={520} level={3} fallback="지도를 불러오지 못하면 경로를 그릴 수 없어요" />
+      )}
+      <div className="mt-3 flex items-center gap-2">
+        <span className="small muted num mr-auto">점 {route?.length ?? 0}개 / 최대 500</span>
+        <button className="btn btn-ghost btn-sm" disabled={!route?.length} onClick={undo}>되돌리기 (Ctrl+Z)</button>
+        <button className="btn btn-ghost btn-sm" disabled={!route?.length} onClick={() => confirm('그린 경로를 모두 지울까요?') && setRoute([])}>모두 지우기</button>
+        <button className="btn btn-secondary" onClick={onClose}>취소</button>
+        <button className="btn btn-primary" disabled={busy || route == null || route.length === 1} onClick={() => save(route)}>저장</button>
+      </div>
+      {route?.length === 1 && <p className="small muted mt-2 text-right">점을 하나 더 찍어야 선이 돼요</p>}
+      {err && <p className="mt-2 font-semibold text-error">{err}</p>}
     </Modal>
   );
 }

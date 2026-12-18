@@ -1,4 +1,4 @@
-import { bool, int, lat, list, lng, paths, text } from '@/lib/server/fields';
+import { bool, int, lat, list, lng, paths, routePath, text } from '@/lib/server/fields';
 
 // 관광지 폼 칸
 export function siteSpec(service) {
@@ -17,6 +17,7 @@ export function siteSpec(service) {
     stamp_image_path: (v) => text(v, 500),
     sort_order: (v) => int(v) ?? 0,
     is_public: bool,
+    route_path: routePath,
   };
   if (service === 'pilgrim') {
     return {

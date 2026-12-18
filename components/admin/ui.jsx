@@ -49,6 +49,7 @@ const MSG = {
   PASSWORD_SHORT: '비밀번호는 8자 이상이에요',
   CANNOT_DISABLE_SELF: '내 계정은 비활성할 수 없어요',
   ORG_SERVICE_MISMATCH: '선택한 웹과 기관의 웹이 달라요',
+  BAD_ROUTE: '경로는 점 2개 이상, 500개 이하로 그려 주세요',
 };
 export const errMsg = (e) => MSG[e?.code] ?? '잠시 문제가 생겼어요. 조금 뒤 다시 시도해 주세요';
 

@@ -2,6 +2,8 @@
 /**
  * 카카오맵 (T-U-05 / T-U-06 / 관리자 좌표 찍기)
  * - points: [{ id, lat, lng, label, done, title }] → 번호 마커 + 권장 순서 점선
+ * - route: [[lat,lng], ...] 관리자가 그린 실제 길. 있으면 점선 대신 이걸 그림
+ * - editing: 경로 그리는 중이면 꺾이는 점도 보여줌
  * - onPick(lat,lng): 지도를 누르면 좌표 전달 (관리자)
  * - 실패 시 "지도를 불러오지 못했어요 [다시 시도]" + fallback 문구
  */
@@ -60,11 +62,18 @@ export default function KakaoMap({
   showMe = false,
   activeId,
   level,
+  route,
+  editing = false,
   className = '',
 }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const layers = useRef([]);
+  const routeLayers = useRef([]);
+  // 리스너는 지도 만들 때 한 번만 붙음 -> 최신 onPick 은 ref 로. 안 그러면 첫 렌더 값만 계속 씀
+  const onPickRef = useRef(onPick);
+  onPickRef.current = onPick;
+  const hasRoute = Array.isArray(route) && route.length >= 2;
   const [state, setState] = useState('loading');
   const [tick, setTick] = useState(0);
 
@@ -86,7 +95,7 @@ export default function KakaoMap({
         mapRef.current = map;
         setState('ok');
         if (onPick) {
-          kakao.maps.event.addListener(map, 'click', (e) => onPick(e.latLng.getLat(), e.latLng.getLng()));
+          kakao.maps.event.addListener(map, 'click', (e) => onPickRef.current?.(e.latLng.getLat(), e.latLng.getLng()));
         }
       })
       .catch(() => !dead && setState('error'));
@@ -104,7 +113,7 @@ export default function KakaoMap({
     layers.current.forEach((l) => l.setMap(null));
     layers.current = [];
     const valid = points.filter((p) => p.lat != null && p.lng != null);
-    if (valid.length > 1) {
+    if (valid.length > 1 && !hasRoute) {
       const line = new kakao.maps.Polyline({
         path: valid.map((p) => new kakao.maps.LatLng(p.lat, p.lng)),
         strokeWeight: 3,
@@ -138,7 +147,38 @@ export default function KakaoMap({
     } else if (valid.length === 1 && !pick) {
       map.setCenter(new kakao.maps.LatLng(valid[0].lat, valid[0].lng));
     }
-  }, [state, points, activeId, pick, onMarkerClick]);
+  }, [state, points, activeId, pick, onMarkerClick, hasRoute]);
+
+  // 그린 경로. 점 찍을 때마다 다시 그리지만 화면 위치는 안 건드림 (bounds 맞추면 그리다 튐)
+  useEffect(() => {
+    const map = mapRef.current;
+    const kakao = window.kakao;
+    if (state !== 'ok' || !map || !kakao) return;
+    routeLayers.current.forEach((l) => l.setMap(null));
+    routeLayers.current = [];
+    const pts = (route ?? []).filter((p) => Array.isArray(p) && p.length === 2);
+    if (!pts.length) return;
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--c-primary').trim() || '#0e7f89';
+    const path = pts.map(([la, ln]) => new kakao.maps.LatLng(la, ln));
+    if (path.length > 1) {
+      // 흰 테두리 먼저 깔고 위에 색 선. 위성/복잡한 지도에서도 보임
+      for (const [w, c, o] of [[9, '#ffffff', 0.9], [5, color, 0.95]]) {
+        const line = new kakao.maps.Polyline({ path, strokeWeight: w, strokeColor: c, strokeOpacity: o, strokeStyle: 'solid' });
+        line.setMap(map);
+        routeLayers.current.push(line);
+      }
+    }
+    if (editing) {
+      path.forEach((pos, i) => {
+        const el = document.createElement('div');
+        const end = i === path.length - 1;
+        el.innerHTML = `<div style="width:${end ? 14 : 10}px;height:${end ? 14 : 10}px;border-radius:50%;background:${end ? color : '#fff'};border:2px solid ${color}"></div>`;
+        const ov = new kakao.maps.CustomOverlay({ position: pos, content: el, zIndex: 2 });
+        ov.setMap(map);
+        routeLayers.current.push(ov);
+      });
+    }
+  }, [state, route, editing]);
 
   // 내 위치 (허용 시)
   useEffect(() => {
