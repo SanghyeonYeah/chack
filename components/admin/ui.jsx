@@ -50,6 +50,8 @@ const MSG = {
   CANNOT_DISABLE_SELF: '내 계정은 비활성할 수 없어요',
   ORG_SERVICE_MISMATCH: '선택한 웹과 기관의 웹이 달라요',
   BAD_ROUTE: '경로는 점 2개 이상, 500개 이하로 그려 주세요',
+  BAD_IMAGE: 'JPG · PNG · WEBP 이미지만 올릴 수 있어요',
+  BAD_PATH: '이미지 경로가 올바르지 않아요. 이미지를 다시 올려 주세요',
 };
 export const errMsg = (e) => MSG[e?.code] ?? '잠시 문제가 생겼어요. 조금 뒤 다시 시도해 주세요';
 
@@ -182,6 +184,7 @@ export function ImageInput({ kind, value = [], onChange, max = 5 }) {
         const { path, upload_url } = await adminApi('/api/admin/upload', { method: 'POST', body: { kind, ext } });
         const r = await fetch(upload_url, { method: 'PUT', headers: { 'content-type': f.type || 'image/jpeg' }, body: f });
         if (!r.ok) throw new Error('업로드에 실패했어요');
+        await adminApi('/api/admin/upload', { method: 'POST', body: { step: 'verify', path } });
         next.push(path);
         onChange([...next]);
       }

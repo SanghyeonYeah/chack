@@ -2,7 +2,7 @@
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';
-import { int, text } from '@/lib/server/fields';
+import { int, mediaPath, text } from '@/lib/server/fields';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ export const PUT = route(async (req, { params }) => {
   if ('name' in b) patch.name = text(b.name, 50);
   if ('is_active' in b) patch.is_active = b.is_active === true;
   if ('sort_order' in b) patch.sort_order = int(b.sort_order) ?? 0;
-  if ('badge_image_path' in b) patch.badge_image_path = text(b.badge_image_path, 500);
+  if ('badge_image_path' in b) patch.badge_image_path = mediaPath(b.badge_image_path);
   if ('name' in patch && !patch.name) throw new HttpError(400, 'NAME_REQUIRED');
   must(await supabaseAdmin().from('regions').update(patch).eq('id', rid));
   return json({ ok: true });

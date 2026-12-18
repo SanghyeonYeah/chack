@@ -78,7 +78,7 @@ export default function UploadProvider({ children }) {
               ? `사진은 한 곳에 ${e.data?.limit ?? 3}장까지 올릴 수 있어요`
               : e?.message === 'TOO_LARGE' || e?.code === 'TOO_LARGE'
                 ? '사진 용량이 너무 커요 (5MB까지)'
-                : e?.message === 'NOT_IMAGE'
+                : e?.message === 'NOT_IMAGE' || e?.code === 'BAD_IMAGE'
                   ? '사진 파일만 올릴 수 있어요'
                   : '사진을 올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요';
           patch(it.id, { status: e?.code === 'PHOTO_LIMIT' ? 'rejected' : 'failed', error: msg, progress: 0 });

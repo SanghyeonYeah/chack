@@ -121,6 +121,9 @@ NFC 키링으로 관광지·성지에서 도장(순례 인장)을 모으는 웹 
 | 관리자 API | 전부 `requireAdmin()` 확인, 다른 기관 데이터는 404 |
 | 웹 | 다른 출처 쓰기 요청 403(CSRF), HSTS · X-Frame-Options · Referrer-Policy 등 보안 헤더 |
 | 사진 | 비공개 버킷 `photos`, 1시간짜리 서명 URL |
+| 업로드 파일 | 파일 앞 바이트로 형식 확인 → 서버가 다시 구워(재인코딩) 숨긴 데이터·EXIF·GPS 제거 → 버킷이 이미지 형식만 허용 |
+| 입력값 | 보이지 않는 문자 제거, 이미지 칸은 저장소 경로만, CSV 수식 무력화 |
+| 신뢰 모델 | **키링만 믿고(원 트러스트) 나머지는 제로 트러스트** — 요청마다 서버가 다시 확인 |
 
 ---
 
@@ -182,7 +185,8 @@ chack/
 │  │  ├─ 0005_admin.sql           관리자 통계 · 대시보드
 │  │  ├─ 0006_user.sql            사용자 화면 조회 함수
 │  │  ├─ 0007_security.sql        UID 해시 · SUN · 재전송 방지 · 권한 회수
-│  │  └─ 0008_route.sql           관광지 경로(route_path)
+│  │  ├─ 0008_route.sql           관광지 경로(route_path)
+│  │  └─ 0009_storage.sql         저장소 형식·용량 잠금
 │  └─ queries/check.sql           확인용 쿼리 (등록 코드, 키링 코드, 최근 도장 …)
 │
 ├─ scripts/
@@ -223,7 +227,7 @@ chack/
 
 1. Node.js 20.6 이상에서 `npm install`
 2. `.env.example` 을 `.env` 로 복사해 값 입력
-3. Supabase SQL Editor 에서 `supabase/migrations/0001` → `0008` 순서대로 실행
+3. Supabase SQL Editor 에서 `supabase/migrations/0001` → `0009` 순서대로 실행
 4. `npm run admin:create` → 최고 관리자 계정 (비밀번호를 비우면 임시 비밀번호가 한 번 표시됨)
 5. UID 원문이 남아 있던 DB 라면 `npm run uid:hash`
 6. `npm run dev` → http://tour.localhost:3000 , http://pilgrim.localhost:3000

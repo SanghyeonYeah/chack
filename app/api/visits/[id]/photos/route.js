@@ -6,9 +6,11 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, serviceOf, uuidOrNull } from '@/lib/server/http';
 import { requireOwnVisit, requireToken, tokenCodeFrom } from '@/lib/server/token';
 import { getSettings } from '@/lib/server/settings';
+import { assertStoredImage, reencodeStoredImage } from '@/lib/server/image-check';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30; // 다시 굽는 데 큰 사진은 1~2초
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -57,15 +59,19 @@ export const POST = route(async (req, { params }) => {
       await sb.storage.from('photos').remove([path]);
       throw new HttpError(413, 'TOO_LARGE');
     }
+    // 진짜 JPEG 인지 보고, 서버에서 다시 구움 (브라우저에서도 다시 그리지만 그건 클라 얘기)
+    await assertStoredImage('photos', path, ['jpg']);
+    const clean = await reencodeStoredImage('photos', path, 'jpg', { maxSide: 1600 });
     const { data, error } = await sb
       .from('photos')
       .insert({
         token_id: token.id,
         visit_id: visit.id,
         storage_path: path,
-        width: Number.isFinite(body.width) ? Math.round(body.width) : null,
-        height: Number.isFinite(body.height) ? Math.round(body.height) : null,
-        bytes,
+        // 크기는 클라가 보낸 값 말고 서버가 구운 결과로
+        width: clean.width,
+        height: clean.height,
+        bytes: clean.bytes,
       })
       .select('id')
       .single();
