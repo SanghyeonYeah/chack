@@ -41,3 +41,4 @@
 | 보안: 리더 요청 | client_event_id 로 멱등 처리(같은 요청 재전송 시 저장된 결과 반환), 7일 넘은 태그 시각은 TOO_OLD, 리더당 1분 120건 제한. 가상 리더(sim)는 이 제한 밖 |
 | 보안: DB 권한 | 브라우저는 Supabase 를 로그인에만 쓰므로 anon/authenticated 의 테이블·함수 권한을 전부 회수(0007) |
 | 보안: 웹 | 다른 출처의 API 쓰기 요청 403(CSRF), 보안 헤더(HSTS, X-Frame-Options, Referrer-Policy 등), /api/health 는 ENABLE_DEV_TOOLS 일 때만 |
+| 관광 홈 포털 | T-U-02 를 관광 포털형(헤더·배너 슬라이더·4열 퀵 메뉴·가로 카드 섹션·청록 하단 메뉴)으로 변경. 관광 메인색 #18A6B2(글자·버튼 면은 대비 때문에 #0E7F89). 축제·행사, 할인 가맹점은 DB 가 없어 [임시] 정적 데이터(lib/home-content.js), 누르면 "곧 열려요". 순례 웹은 광고·판매 요소 금지라 그대로 |
