@@ -1,4 +1,4 @@
-// P-A-08 성경 구절 수정 · 삭제 (최고 관리자만)
+// [P-A-08] 구절 수정/삭제
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

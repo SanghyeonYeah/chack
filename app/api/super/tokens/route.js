@@ -1,5 +1,4 @@
-// S-03 키링 발급: 웹 선택 + 수량 → 코드 일괄 생성 → 기관 배정 → CSV(코드, 키링에 기록할 전체 주소)
-// GET ?batch=&service= → 그 묶음 CSV 다시 받기
+// [S-03] 키링 발급 -> CSV
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';
@@ -11,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 function tokenCsv(rows, service) {
   const origin = originFor(service) ?? `https://(${service} 주소 미설정)`;
-  return csv(rows.map((t) => [t.code, `${origin}/k/${t.code}`, t.org_name ?? '', t.batch_label ?? '', t.chip_uid ?? '']), ['코드', '키링에 기록할 주소', '기관', '묶음', '칩 UID']);
+  return csv(rows.map((t) => [t.code, `${origin}/k/${t.code}`, t.org_name ?? '', t.batch_label ?? '', t.chip_uid_hash ? 'O' : '']), ['코드', '키링에 기록할 주소', '기관', '묶음', '칩 UID 등록']);
 }
 
 export const GET = route(async (req) => {
@@ -31,7 +30,7 @@ export const GET = route(async (req) => {
     return json({ ok: true, batches: [...map.values()], origin: originFor(service) });
   }
   const batch = sp.get('batch');
-  let q = sb.from('tokens').select('code, batch_label, chip_uid, organizations(name)').eq('service', service).order('created_at').limit(10000);
+  let q = sb.from('tokens').select('code, batch_label, chip_uid_hash, organizations(name)').eq('service', service).order('created_at').limit(10000);
   q = batch && batch !== '(이름 없음)' ? q.eq('batch_label', batch) : batch ? q.is('batch_label', null) : q;
   const rows = must(await q).map((t) => ({ ...t, org_name: t.organizations?.name }));
   return csvResponse(tokenCsv(rows, service), `키링_${service}_${batch ?? '전체'}.csv`);
@@ -57,7 +56,7 @@ export const POST = route(async (req) => {
   return csvResponse(tokenCsv(rows.map((t) => ({ ...t, org_name: orgName })), service), `키링_${service}_${label}.csv`);
 });
 
-/** PUT {codes:[...], organization_id} — 기존 재고 키링을 기관에 배정 */
+// 재고 키링 기관 배정. 엑셀 복붙도 받음
 export const PUT = route(async (req) => {
   await requireAdmin({ superOnly: true });
   const b = await readJson(req);

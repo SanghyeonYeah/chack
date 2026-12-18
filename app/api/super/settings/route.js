@@ -1,4 +1,4 @@
-// S-05 서비스 설정: 완주 기본 포인트, 시·군·도 배수, 기능 스위치, 사진 장수
+// [S-05] 설정값
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';
@@ -13,6 +13,7 @@ const RULES = {
   photo_limit_per_visit: (v) => Number.isInteger(v) && v >= 1 && v <= 10,
   pilgrim_points_enabled: (v) => typeof v === 'boolean',
   point_exchange_enabled: (v) => typeof v === 'boolean',
+  allow_uid_only_stamp: (v) => typeof v === 'boolean',
 };
 
 export const GET = route(async () => {

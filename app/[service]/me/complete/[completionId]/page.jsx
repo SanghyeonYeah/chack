@@ -81,21 +81,21 @@ export default function CompletePage({ params }) {
             </div>
           )}
         </div>
-        {!calm && stage >= 1 && <p className="fade-up mt-4 font-serif text-[22px] font-bold text-stamp">쾅!</p>}
+        {!calm && stage >= 1 && <p className="fade-up heading mt-4 text-primary">쾅!</p>}
 
         {stage >= 2 && (
           <div className="fade-up mt-6">
             <h1 className="title">{t.completeTitle(d.site_name)}</h1>
-            <p className="muted mt-2 tabular-nums">{ymd(d.completed_at)}</p>
+            <p className="muted mt-2 num">{ymd(d.completed_at)}</p>
           </div>
         )}
 
         {stage >= 3 && d.points != null && (
-          <p className="fade-up mt-5 font-serif text-[34px] font-bold text-primary tabular-nums">+{count.toLocaleString()}P 적립</p>
+          <p className="fade-up amount mt-5 text-accent">+{count.toLocaleString()}P 적립</p>
         )}
         {stage >= 3 && calm && d.verse && (
           <figure className="fade-up mt-6 max-w-[320px]">
-            <blockquote className="font-serif text-[19px] leading-relaxed">“{d.verse.text}”</blockquote>
+            <blockquote className="text-[18px] leading-relaxed font-medium">“{d.verse.text}”</blockquote>
             {d.verse.source && <figcaption className="small muted mt-2">{d.verse.source}</figcaption>}
           </figure>
         )}

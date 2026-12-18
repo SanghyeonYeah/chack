@@ -1,4 +1,4 @@
-// S-02 지역 수정(이름·활성·순서·뱃지 이미지) · 삭제(관광지 없을 때만)
+// [S-02] 지역 수정/삭제
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

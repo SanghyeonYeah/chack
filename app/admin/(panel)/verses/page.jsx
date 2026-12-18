@@ -69,7 +69,7 @@ function VerseForm({ v, onClose, onSaved }) {
         <label className="flex items-center gap-3"><input type="checkbox" className="h-6 w-6" checked={f.is_visible} onChange={(e) => setF({ ...f, is_visible: e.target.checked })} /> 노출</label>
         {err && <p className="font-semibold text-error">{err}</p>}
         <div className="flex justify-end gap-2">
-          {v && <button type="button" className="btn btn-ghost" onClick={async () => { if (confirm('삭제할까요?')) { await adminApi(`/api/admin/verses/${v.id}`, { method: 'DELETE' }); onSaved(); } }}>삭제</button>}
+          {v && <button type="button" className="btn btn-danger" onClick={async () => { if (confirm('삭제할까요?')) { await adminApi(`/api/admin/verses/${v.id}`, { method: 'DELETE' }); onSaved(); } }}>삭제</button>}
           <button type="button" className="btn btn-secondary" onClick={onClose}>취소</button>
           <button className="btn btn-primary">저장</button>
         </div>

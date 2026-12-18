@@ -1,4 +1,4 @@
-// T-A-03 관광지 관리 / P-A-03 성지 관리 — 목록 · 등록
+// [T-A-03] 관광지 목록/등록
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, scopeOrg } from '@/lib/server/auth';

@@ -1,4 +1,4 @@
-// GET /api/admin/org — 화면 선택지: 지역(시·군), 기관(최고 관리자), 내 관광지·지점
+// 드롭다운용
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { json, must, route } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

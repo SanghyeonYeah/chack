@@ -1,6 +1,6 @@
--- 착(CHAK) 0002: 서버 함수 (실행 권한은 서버 secret key만)
+-- 0002 서버 함수
 
--- 키링 코드: 31자(0·O·1·I·L 제외) 중 8자리
+-- 키링 코드 (0 O 1 I L 뺀 31자)
 create or replace function public.generate_token_code() returns text
 language plpgsql volatile set search_path = public, extensions as $$
 declare
@@ -11,7 +11,8 @@ begin
     b := extensions.gen_random_bytes(16);
     for i in 0..15 loop
       v := get_byte(b, i);
-      if v < 248 and length(code) < 8 then        -- 248 = 31*8, 편향 제거
+      -- 248 = 31*8. 넘는 건 버려야 공평함
+      if v < 248 and length(code) < 8 then
         code := code || substr(alphabet, (v % 31) + 1, 1);
       end if;
     end loop;
@@ -19,7 +20,7 @@ begin
   return code;
 end $$;
 
--- 키링 발급 (S-03)
+-- [S-03] 키링 발급
 create or replace function public.issue_tokens(
   p_service text, p_count int, p_organization_id uuid default null, p_batch_label text default null
 ) returns setof public.tokens
@@ -35,12 +36,12 @@ begin
       n := n + 1;
       return next t;
     exception when unique_violation then
-      null; -- 코드가 겹치면 다시 생성
+      null; -- 겹치면 한 번 더
     end;
   end loop;
 end $$;
 
--- 리더 등록 코드 발급 (6자리, 24시간, T-A-05)
+-- [T-A-05] 리더 등록 코드
 create or replace function public.issue_reader_code(p_reader_id uuid) returns text
 language plpgsql security definer set search_path = public, extensions as $$
 declare v_code text; b bytea;
@@ -49,6 +50,7 @@ begin
    where reg_code_expires_at < now();
   loop
     b := extensions.gen_random_bytes(3);
+    -- 여긴 편향 있는데 등록코드라 상관없음
     v_code := lpad(((get_byte(b,0) * 65536 + get_byte(b,1) * 256 + get_byte(b,2)) % 1000000)::text, 6, '0');
     begin
       update public.readers
@@ -73,7 +75,7 @@ language sql stable set search_path = public as $$
   where r.id = p_reader_id
 $$;
 
--- 리더 등록: 코드 확인 → 새 리더 토큰(해시) 저장
+-- 리더 등록
 create or replace function public.register_reader(
   p_code text, p_token text, p_user_agent text, p_expected_service text
 ) returns jsonb
@@ -100,7 +102,7 @@ begin
   return public.reader_info(r.id) || jsonb_build_object('ok', true);
 end $$;
 
--- 리더 신호 (1분마다)
+-- 리더 heartbeat
 create or replace function public.reader_heartbeat(p_token text, p_pending int) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r public.readers;
@@ -115,7 +117,7 @@ begin
   return public.reader_info(r.id) || jsonb_build_object('ok', true);
 end $$;
 
--- 지역 전부 완주 여부 (B2: 공개 + 공개 지점 1개 이상인 곳만 분모)
+-- 지역 전체 완주?
 create or replace function public.region_all_completed(
   p_token uuid, p_service text, p_region uuid, p_level text
 ) returns boolean
@@ -127,13 +129,14 @@ language sql stable set search_path = public as $$
        and ((p_level = 'sigungu' and s.region_id = p_region)
          or (p_level = 'sido' and s.region_id in (select r.id from public.regions r where r.parent_id = p_region)))
   )
+  -- 앞에 exists 지우면 빈 지역이 완주됨
   select exists (select 1 from eligible)
      and not exists (
        select 1 from eligible e
         where not exists (select 1 from public.completions x where x.token_id = p_token and x.site_id = e.id))
 $$;
 
--- ★ 도장 기록 (11.1 순서, 한 트랜잭션)
+-- 도장 본체. 고치면 stamp.test 돌릴 것
 create or replace function public.record_stamp_by_reader(
   p_reader_id uuid, p_code text, p_chip_uid text, p_tagged_at timestamptz
 ) returns jsonb
@@ -161,7 +164,7 @@ declare
   v_bonuses jsonb := '[]'::jsonb;
   v_result text;
 begin
-  -- 1. 리더 확인
+  -- 1) 리더
   select * into v_reader from public.readers where id = p_reader_id;
   if not found then return jsonb_build_object('result', 'READER_INVALID'); end if;
   if not v_reader.is_active or v_reader.checkpoint_id is null then
@@ -171,7 +174,8 @@ begin
   select * into v_cp from public.checkpoints where id = v_reader.checkpoint_id;
   select * into v_site from public.sites where id = v_cp.site_id;
 
-  -- 2. 키링 확인 (코드 → 실패 시 칩 UID)
+  -- 2) 키링 (코드 -> UID)
+  -- for update 빼면 동시 태그 때 보너스 두 번 나감
   if p_code is not null then
     select * into v_token from public.tokens where code = upper(p_code) for update;
   end if;
@@ -182,14 +186,14 @@ begin
   if v_token.service <> v_site.service then return jsonb_build_object('result', 'WRONG_SERVICE'); end if;
   if v_token.status = 'lost' then return jsonb_build_object('result', 'LOST_TOKEN'); end if;
 
-  -- 칩 UID 기억 [추정]
+  -- UID 비어 있으면 이참에 저장
   if p_chip_uid is not null and v_token.chip_uid is null then
     update public.tokens set chip_uid = upper(p_chip_uid)
      where id = v_token.id
        and not exists (select 1 from public.tokens t where t.chip_uid = upper(p_chip_uid));
   end if;
 
-  -- 태그 시각: 기기 시각 사용, 5분 넘게 미래면 서버 시각 (C3)
+  -- 리더 시각 믿음. 5분 넘게 미래면 시계 고장
   if p_tagged_at is null or p_tagged_at > now() + interval '5 minutes' then
     v_tagged := now();
   else
@@ -197,13 +201,13 @@ begin
   end if;
   v_date := (v_tagged at time zone 'Asia/Seoul')::date;
 
-  -- 3. stock → issued, 첫 사용일
+  -- 3) stock -> issued. least() 는 오프라인 큐 때문
   update public.tokens
      set status = case when status = 'stock' then 'issued' else status end,
          first_used_at = least(coalesce(first_used_at, v_tagged), v_tagged)
    where id = v_token.id;
 
-  -- 4. 방문 기록 (같은 날 같은 지점은 1번만)
+  -- 4) 방문. returning null = 오늘 이미 찍음
   select exists (select 1 from public.visits where token_id = v_token.id and checkpoint_id = v_cp.id)
     into v_seen_before;
   insert into public.visits (token_id, checkpoint_id, site_id, reader_id, visit_date, tagged_at)
@@ -224,7 +228,7 @@ begin
       'done', v_done, 'total', v_total, 'completed', v_completed_before);
   end if;
 
-  -- 5. 완주 판정 (처음일 때만)
+  -- 5) 완주
   if not v_completed_before and v_total > 0 and v_done >= v_total then
     insert into public.completions (token_id, site_id, completed_at)
     values (v_token.id, v_site.id, v_tagged)
@@ -232,7 +236,7 @@ begin
     returning id into v_completion_id;
   end if;
 
-  -- 6. 포인트 · 보너스 · 뱃지 (B1, B2)
+  -- 6) 포인트, 보너스, 뱃지
   if v_completion_id is not null then
     v_points_on := v_site.service = 'tour' or public.setting_bool('pilgrim_points_enabled', false);
     v_base := public.setting_int('base_points', 100);
@@ -244,7 +248,7 @@ begin
       on conflict do nothing;
     end if;
 
-    -- b. 시·군
+    -- 시·군
     select * into v_sigungu from public.regions where id = v_site.region_id;
     if public.region_all_completed(v_token.id, v_site.service, v_sigungu.id, 'sigungu') then
       insert into public.token_badges (token_id, region_id, earned_at)
@@ -264,7 +268,7 @@ begin
       end if;
     end if;
 
-    -- c. 도
+    -- 도
     v_badge_id := null;
     if v_sigungu.parent_id is not null
        and public.region_all_completed(v_token.id, v_site.service, v_sigungu.parent_id, 'sido') then
@@ -287,7 +291,7 @@ begin
     end if;
   end if;
 
-  -- 7. 결과 (REVISIT: 다른 날 같은 지점 재방문, B3②·D5)
+  -- 7) 결과
   if v_completion_id is not null then v_result := 'COMPLETED';
   elsif v_seen_before then v_result := 'REVISIT';
   else v_result := 'STAMPED';
@@ -301,7 +305,7 @@ begin
     'bonuses', v_bonuses, 'visit_date', v_date);
 end $$;
 
--- 리더 토큰으로 도장 기록 (/api/reader/stamp). 가상 리더(최고 관리자)는 record_stamp_by_reader를 직접 호출
+-- /api/reader/stamp 진입점
 create or replace function public.record_stamp(
   p_reader_token text, p_code text, p_chip_uid text, p_tagged_at timestamptz
 ) returns jsonb
@@ -313,7 +317,8 @@ begin
   return public.record_stamp_by_reader(v_id, p_code, p_chip_uid, p_tagged_at) || jsonb_build_object('reader_id', v_id);
 end $$;
 
--- 분실 처리 + 기록 이전 (B5, 한 트랜잭션). p_actor_org: 기관 관리자면 기관 id, 최고 관리자면 null
+-- [T-A-06] 분실 키링 기록 이사
+-- 새 키링은 깨끗해야 됨. 아니면 밤샘
 create or replace function public.transfer_token(p_old_code text, p_new_code text, p_actor_org uuid)
 returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -337,7 +342,7 @@ begin
      or exists (select 1 from public.notes where token_id = n.id)
      or exists (select 1 from public.point_ledger where token_id = n.id)
      or exists (select 1 from public.token_badges where token_id = n.id) then
-    return jsonb_build_object('ok', false, 'error', 'NEW_HAS_RECORDS'); -- "기록이 없는 새 키링만 선택할 수 있어요"
+    return jsonb_build_object('ok', false, 'error', 'NEW_HAS_RECORDS');
   end if;
 
   update public.visits       set token_id = n.id where token_id = o.id;
@@ -346,14 +351,15 @@ begin
   update public.notes        set token_id = n.id where token_id = o.id;
   update public.point_ledger set token_id = n.id where token_id = o.id;
   update public.token_badges set token_id = n.id where token_id = o.id;
-  -- token_views는 옮기지 않음 (옛 키링 기록으로 유지)
+  -- token_views 는 일부러 안 옮김
 
   update public.tokens set status = 'lost', replaced_by_token_id = n.id where id = o.id;
   update public.tokens set status = 'issued', first_used_at = o.first_used_at where id = n.id;
   return jsonb_build_object('ok', true, 'old_code', o.code, 'new_code', n.code);
 end $$;
 
--- 틀린 코드 차단 (D4): 10회 5분 / 20회 10분 / 30회 30분 / 50회 이상 24시간
+-- 찍어보기 차단 10/20/30/50회
+-- 서버리스라 메모리 카운터 못 씀
 create or replace function public.code_lookup_blocked(p_ip_hash text) returns timestamptz
 language plpgsql security definer set search_path = public, private as $$
 declare v_until timestamptz;
@@ -371,7 +377,7 @@ declare g private.code_lookup_guard;
 begin
   insert into private.code_lookup_guard (ip_hash) values (p_ip_hash) on conflict (ip_hash) do nothing;
   select * into g from private.code_lookup_guard where ip_hash = p_ip_hash for update;
-  if g.last_fail_at < now() - interval '24 hours' then g.fail_count := 0; end if;  -- 24시간 무사고면 초기화
+  if g.last_fail_at < now() - interval '24 hours' then g.fail_count := 0; end if;  -- 하루 지나면 리셋
   g.fail_count := g.fail_count + 1;
   g.blocked_until := case
     when g.fail_count >= 50 then now() + interval '24 hours'
@@ -385,7 +391,7 @@ begin
   return g.blocked_until;
 end $$;
 
--- 실행 권한: 서버(secret key)만
+-- rpc 로 RLS 우회 못 하게
 do $$
 declare f text;
 begin

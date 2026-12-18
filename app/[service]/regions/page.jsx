@@ -76,7 +76,7 @@ export default function RegionsPage() {
                 <li key={r.id}>
                   <button
                     onClick={() => pick(r)}
-                    className={`card flex w-full items-center justify-between text-left ${off ? 'opacity-55' : 'hover:border-primary'}`}
+                    className={`card flex w-full items-center justify-between text-left ${off ? 'opacity-40' : 'card-link press-row'}`}
                     aria-disabled={off}
                   >
                     <span>

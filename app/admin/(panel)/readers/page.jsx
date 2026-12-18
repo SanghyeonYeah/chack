@@ -121,7 +121,7 @@ function ReaderForm({ reader, opts, onClose, onSaved }) {
         )}
         {err && <p className="font-semibold text-error">{err}</p>}
         <div className="flex justify-end gap-2">
-          {reader && <button type="button" className="btn btn-ghost" onClick={async () => { if (confirm('이 리더를 삭제할까요?')) { await adminApi(`/api/admin/readers/${reader.id}`, { method: 'DELETE' }); onSaved('삭제했어요'); } }}>삭제</button>}
+          {reader && <button type="button" className="btn btn-danger" onClick={async () => { if (confirm('이 리더를 삭제할까요?')) { await adminApi(`/api/admin/readers/${reader.id}`, { method: 'DELETE' }); onSaved('삭제했어요'); } }}>삭제</button>}
           <button type="button" className="btn btn-secondary" onClick={onClose}>취소</button>
           <button className="btn btn-primary">저장</button>
         </div>

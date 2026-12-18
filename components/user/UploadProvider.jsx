@@ -184,7 +184,7 @@ function UploadOverlay({ items, onStop, onRetry, onClose }) {
           <div className="min-w-0">
             <p className="font-semibold">
               {running
-                ? `사진 올리는 중 · ${Math.min(done + 1, total)} / ${total}`
+                ? `사진 올리는 중 ${Math.min(done + 1, total)} / ${total}`
                 : failed.length
                   ? `사진 ${failed.length}장을 올리지 못했어요`
                   : `사진 ${done}장을 올렸어요`}
@@ -204,13 +204,15 @@ function UploadOverlay({ items, onStop, onRetry, onClose }) {
               다시 시도
             </button>
           ) : (
-            <button className="btn btn-ghost btn-sm shrink-0" onClick={onClose} aria-label="닫기">
-              닫기
+            <button className="icon-btn shrink-0" onClick={onClose} aria-label="닫기">
+              <span className="material-symbols-rounded" aria-hidden>
+                close
+              </span>
             </button>
           )}
         </div>
         <div className="bar bar-thin mt-3" aria-hidden>
-          <i style={{ width: `${pct}%`, background: 'var(--c-accent)' }} />
+          <i style={{ width: `${pct}%` }} />
         </div>
       </div>
     </div>

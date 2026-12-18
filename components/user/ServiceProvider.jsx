@@ -37,6 +37,9 @@ export function ServiceProvider({ service, children }) {
       {children}
       {toast && (
         <div key={toast.at} className="toast" role="status">
+          <span className="material-symbols-rounded" style={{ color: 'var(--point-mark)', fontSize: 20 }} aria-hidden>
+            info
+          </span>
           {toast.msg}
         </div>
       )}

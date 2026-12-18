@@ -1,4 +1,4 @@
-// S-02 지역 관리 — 목록 · 추가 (도 / 시·군)
+// [S-02] 지역 목록/추가
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

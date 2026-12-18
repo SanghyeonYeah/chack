@@ -1,7 +1,7 @@
--- 착(CHAK) 0005: 관리자 통계 · 키링 목록 · 차단 관리 함수 (실행 권한은 서버 secret key만)
--- 통계 범위(B4): "우리 기관 관광지에서 찍힌 도장" 기준. p_org가 null이면 그 웹 전체(최고 관리자)
+-- 0005 관리자 통계
+-- p_org null = 전체
 
--- T-A-02 / P-A-02 대시보드 숫자
+-- [T-A-02] 대시보드
 create or replace function public.admin_dashboard(p_service text, p_org uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   with my_sites as (
@@ -21,11 +21,10 @@ language sql stable security definer set search_path = public as $$
   )
 $$;
 
--- T-A-07 / P-A-09 통계 (기간: 한국 날짜 p_from ~ p_to)
--- 단계별 이탈(B6/D6): 대상 = 기간 안에 우리 기관 관광지에서 첫 도장을 받은 키링
---   ① 첫 태그 ② 서로 다른 지점 2곳 이상 ③ 완주 1곳 이상 ④ 사진 1장 이상(순례: 사진 또는 메모, 개수만)
---   ⑤ 재태그: 분모 = 그 키링의 같은 웹 전체 마지막 도장 후 7일이 지난 키링
---            분자 = 마지막 도장 7일 후 이후 token_views(nfc/manual) 1건 이상. menu는 제외
+-- [T-A-07] 통계
+-- 퍼널: 첫 태그 > 지점 2+ > 완주 > 사진 > 재태그
+-- 재태그에 menu 는 안 셈
+-- generate_series 안 깔면 0인 날이 그래프에서 사라짐
 create or replace function public.admin_stats(p_service text, p_org uuid, p_from date, p_to date) returns jsonb
 language sql stable security definer set search_path = public as $$
   with my_sites as (
@@ -112,7 +111,7 @@ language sql stable security definer set search_path = public as $$
   )
 $$;
 
--- T-A-06 / P-A-07 키링 목록. 도장 수는 우리 기관 관광지에서 받은 도장만 (B4)
+-- [T-A-06] 키링 목록
 create or replace function public.org_tokens(
   p_service text, p_org uuid, p_q text, p_status text, p_limit int, p_offset int
 ) returns table (
@@ -139,7 +138,7 @@ language sql stable security definer set search_path = public as $$
    limit p_limit offset p_offset
 $$;
 
--- S-04 기관별 요약
+-- [S-04] 기관별 요약
 create or replace function public.super_org_summary(p_service text) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x order by x->>'name'), '[]'::jsonb) from (
@@ -155,7 +154,7 @@ language sql stable security definer set search_path = public as $$
   ) q
 $$;
 
--- 틀린 코드 차단 목록 · 해제 (최고 관리자)
+-- 코드 차단
 create or replace function public.code_lookup_list() returns setof private.code_lookup_guard
 language sql stable security definer set search_path = public, private as $$
   select * from private.code_lookup_guard

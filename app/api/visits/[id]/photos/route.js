@@ -1,7 +1,6 @@
-// T-U-08 / P-U-07 사진 등록 · 삭제 (token_code 일치 확인, 규칙 14)
-// POST {step:'prepare'}                     → 남은 칸 확인 + 서명 업로드 주소 발급 (브라우저가 진행률을 보며 직접 올림)
-// POST {step:'commit', path, width, height} → 업로드된 파일 확인 후 photos 행 추가 (DB 트리거가 3장 제한 보장)
-// DELETE ?photo=                            → 사진 삭제
+// [T-U-08] 사진
+// prepare -> 브라우저가 Storage 로 직접 PUT (Vercel 4.5MB 제한)
+// commit -> 진짜 올라갔는지 보고 insert
 import { randomUUID } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, serviceOf, uuidOrNull } from '@/lib/server/http';

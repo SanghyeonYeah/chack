@@ -1,4 +1,4 @@
-// T-A-05 리더 수정: 이름 · 연결 지점 · 비활성 · PIN · 등록 코드 재발급 · 삭제
+// [T-A-05] 리더 수정/삭제
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, requireCheckpointAccess, requireReaderAccess } from '@/lib/server/auth';

@@ -1,4 +1,4 @@
-// GET /api/tokens/{code}/records — T-U-07 / P-U-06: 관광지별 → 날짜별 방문, 미확인 완주
+// [T-U-07] 내 기록
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { json, must, route, serviceOf } from '@/lib/server/http';
 import { requireToken } from '@/lib/server/token';

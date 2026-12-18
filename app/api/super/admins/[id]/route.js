@@ -1,4 +1,4 @@
-// S-01 관리자 계정 비활성 · 다시 활성 · 비밀번호 초기화
+// [S-01] 관리자 계정 관리
 import { randomBytes } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';

@@ -1,6 +1,6 @@
 import { bool, int, lat, list, lng, paths, text } from '@/lib/server/fields';
 
-/** 관광지(T-A-03) / 성지(P-A-03) 입력 항목. 성지는 입장료·포인트 없음 */
+// 관광지 폼 칸
 export function siteSpec(service) {
   const common = {
     name: (v) => text(v, 100),

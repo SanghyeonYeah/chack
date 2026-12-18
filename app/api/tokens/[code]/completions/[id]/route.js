@@ -1,5 +1,4 @@
-// GET  /api/tokens/{code}/completions/{id}      — T-U-10 / P-U-09 완주 화면 데이터 (그 완주분 보너스만, C4)
-// POST /api/tokens/{code}/completions/{id}?seen  — 완주 화면 확인 처리
+// [T-U-10] 완주 화면
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, route, serviceOf, uuidOrNull } from '@/lib/server/http';
 import { requireToken } from '@/lib/server/token';
@@ -26,7 +25,7 @@ export const GET = route(async (req, { params }) => {
   const showPoints = pointsOn(service, settings);
   let verse = null;
   if (service === 'pilgrim') {
-    // B8: 노출 구절 중 무작위 1개
+    // 구절 하나 랜덤
     const { data } = await sb.from('verses').select('text, source').eq('is_visible', true);
     if (data?.length) verse = data[Math.floor(Math.random() * data.length)];
   }

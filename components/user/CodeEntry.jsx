@@ -47,8 +47,8 @@ export default function CodeEntry({ intro = true, next = '/me' }) {
       {intro && (
         <div className="mb-5 text-center">
           <KeyringIllustration />
-          <p className="subtitle mt-3">키링을 폰 뒷면에 대 주세요</p>
-          <p className="muted mt-1">폰에 키링을 대면 {t.record}이 바로 열려요</p>
+          <p className="heading mt-3">키링을 폰 뒷면에 대 주세요</p>
+          <p className="muted small mt-1">폰에 키링을 대면 {t.record}이 바로 열려요</p>
         </div>
       )}
       <form onSubmit={submit} className="space-y-3">
@@ -57,23 +57,28 @@ export default function CodeEntry({ intro = true, next = '/me' }) {
         </label>
         <input
           id="code"
-          className="input text-center font-semibold uppercase tracking-[.3em]"
+          className="input num text-center text-[20px] font-semibold uppercase tracking-[.3em]"
           inputMode="text"
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
           maxLength={10}
           placeholder="K7MX2PQA"
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? 'code-error' : undefined}
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
         />
         {error && (
-          <p className="small font-semibold text-error" role="alert">
+          <p id="code-error" className="small flex items-center gap-1 text-error" role="alert">
+            <span className="material-symbols-rounded" style={{ fontSize: 18 }} aria-hidden>
+              error
+            </span>
             {error}
           </p>
         )}
         <button className="btn btn-primary btn-block" disabled={busy || code.length !== 8}>
-          {busy ? '확인 중…' : '기록 열기'}
+          {busy ? <><span className="spin" aria-hidden />확인 중</> : '기록 열기'}
         </button>
       </form>
     </div>
@@ -87,7 +92,7 @@ function KeyringIllustration() {
       <rect x="90" y="16" width="22" height="4" rx="2" fill="var(--c-line)" />
       <path d="M48 50c6-6 6-16 0-22M58 58c10-10 10-28 0-38" fill="none" stroke="var(--c-accent)" strokeWidth="3" strokeLinecap="round" opacity=".7" />
       <circle cx="30" cy="64" r="20" fill="none" stroke="var(--c-stamp)" strokeWidth="4" />
-      <text x="30" y="71" textAnchor="middle" fontFamily="var(--font-serif)" fontWeight="700" fontSize="18" fill="var(--c-stamp)">착</text>
+      <text x="30" y="71" textAnchor="middle" fontFamily="var(--font-sans)" fontWeight="650" fontSize="18" fill="var(--c-stamp)">착</text>
       <path d="M30 44V30a8 8 0 0 1 8-8" fill="none" stroke="var(--c-muted)" strokeWidth="3" />
     </svg>
   );

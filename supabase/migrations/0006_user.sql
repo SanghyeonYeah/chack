@@ -1,5 +1,5 @@
--- 착(CHAK) 0006: 사용자 화면 조회 함수 (실행 권한은 서버 secret key만)
--- "보이는 관광지" = 공개 + 공개 지점 1개 이상 (B2, 11장). 완료율 분모도 같은 기준
+-- 0006 사용자 조회
+-- 보이는 관광지 기준 통일. 안 하면 100% 안 나옴
 
 create or replace function public.eligible_sites(p_service text)
 returns setof public.sites
@@ -9,7 +9,7 @@ language sql stable security definer set search_path = public as $$
      and exists (select 1 from public.checkpoints c where c.site_id = s.id and c.is_public)
 $$;
 
--- T-U-03 / P-U-02, T-U-12 완료율: 지역 + 보이는 관광지 수 + 내가 완주한 수
+-- [T-U-03] 지역
 create or replace function public.user_regions(p_service text, p_token uuid)
 returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -37,7 +37,7 @@ language sql stable security definer set search_path = public as $$
     from public.regions r join counts c on c.id = r.id
 $$;
 
--- T-U-04 / P-U-03 관광지 목록 (검색은 화면에서 이름·별칭으로 거름)
+-- [T-U-04] 관광지 목록
 create or replace function public.user_sites(p_service text, p_region uuid, p_token uuid)
 returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -54,7 +54,7 @@ language sql stable security definer set search_path = public as $$
    where p_region is null or s.region_id = p_region
 $$;
 
--- T-U-05 / P-U-04 관광지 상세 + 지점 + 내 도장 + 신부님(표시 켜진 분만)
+-- [T-U-05] 관광지 상세
 create or replace function public.user_site(p_site uuid, p_token uuid)
 returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -81,7 +81,7 @@ language sql stable security definer set search_path = public as $$
   where s.id = p_site
 $$;
 
--- T-U-07 / P-U-06 내 기록: 관광지별(최근 방문순) → 날짜별(B3①) → 지점 도장(시간순)
+-- [T-U-07] 내 기록 (3단 json)
 create or replace function public.token_records(p_token uuid)
 returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -125,7 +125,7 @@ language sql stable security definer set search_path = public as $$
   )
 $$;
 
--- T-U-10 / P-U-09 완주 화면: 그 완주로 생긴 보너스·뱃지만 (C4)
+-- [T-U-10] 완주 화면
 create or replace function public.completion_detail(p_token uuid, p_completion uuid)
 returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -145,7 +145,8 @@ language sql stable security definer set search_path = public as $$
   where x.id = p_completion and x.token_id = p_token
 $$;
 
--- T-U-11 주변 관광지: 미완주 공개 관광지, 같은 시·군 우선 → 같은 도, 직선거리 순 최대 5곳
+-- [T-U-11] 근처 관광지
+-- PostGIS 귀찮아서 하버사인 손으로
 create or replace function public.nearby_sites(p_site uuid, p_token uuid, p_limit int default 5)
 returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -173,7 +174,7 @@ language sql stable security definer set search_path = public as $$
     from picked p
 $$;
 
--- T-U-12 포인트 내역 + 뱃지
+-- [T-U-12] 포인트 + 뱃지
 create or replace function public.token_summary(p_token uuid)
 returns jsonb
 language sql stable security definer set search_path = public as $$

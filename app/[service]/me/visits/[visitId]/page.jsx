@@ -52,7 +52,7 @@ export default function VisitPage({ params }) {
 
   return (
     <Shell back={{ href: '/me', label: t.recordTitle }}>
-      {ago >= 30 && <p className="fade-up mb-4 font-serif text-[20px] font-semibold text-primary">{t.ago(ago)}</p>}
+      {ago >= 30 && <p className="fade-up heading mb-4 text-primary">{t.ago(ago)}</p>}
 
       {d.photos.length > 0 ? (
         <>
@@ -122,11 +122,11 @@ export default function VisitPage({ params }) {
       {confirm && (
         <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="del-title">
           <div className="modal">
-            <p id="del-title" className="subtitle">사진을 삭제할까요?</p>
-            <p className="muted mt-2">삭제한 사진은 되돌릴 수 없어요</p>
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <button className="btn btn-secondary" onClick={() => setConfirm(null)}>취소</button>
-              <button className="btn btn-primary" onClick={() => del(confirm)}>삭제</button>
+            <p id="del-title" className="heading">사진을 삭제할까요?</p>
+            <p className="muted small mt-1">삭제한 사진은 되돌릴 수 없어요</p>
+            <div className="mt-6 grid grid-cols-2 gap-2">
+              <button className="btn btn-secondary btn-block" onClick={() => setConfirm(null)}>취소</button>
+              <button className="btn btn-danger btn-block" onClick={() => del(confirm)}>삭제</button>
             </div>
           </div>
         </div>

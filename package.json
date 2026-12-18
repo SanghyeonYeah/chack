@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "admin:create": "node --env-file=.env scripts/create-super-admin.mjs"
+    "admin:create": "node --env-file=.env scripts/create-super-admin.mjs",
+    "uid:hash": "node --env-file=.env scripts/hash-chip-uids.mjs",
+    "sdm:key": "node --env-file=.env scripts/sdm-key.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

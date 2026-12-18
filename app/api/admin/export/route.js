@@ -1,5 +1,5 @@
-// GET /api/admin/export?type=visits|daily|checkpoints&period=… — T-A-08 / P-A-10 CSV
-// 키링 코드는 앞 4자리 가림, 사진·메모 제외 (규칙 13)
+// [T-A-08] CSV
+// 사진/메모는 select 하지 마라
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, must, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, scopeOrg } from '@/lib/server/auth';

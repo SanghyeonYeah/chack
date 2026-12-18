@@ -1,4 +1,4 @@
-// 틀린 코드 차단 목록 · 해제 (C2/D4: 50회 이상 24시간 차단은 최고 관리자가 해제)
+// 코드 차단 목록/해제
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

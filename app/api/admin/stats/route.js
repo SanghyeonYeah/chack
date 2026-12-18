@@ -1,4 +1,4 @@
-// GET /api/admin/stats?period=today|7d|30d|custom&from=&to=&org= — T-A-07 / P-A-09 통계
+// [T-A-07] 통계
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { json, must, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, scopeOrg } from '@/lib/server/auth';

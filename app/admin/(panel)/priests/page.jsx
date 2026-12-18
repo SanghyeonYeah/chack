@@ -103,7 +103,7 @@ function PriestForm({ p, siteId, onClose, onSaved }) {
         </label>
         {err && <p className="col-span-2 font-semibold text-error">{err}</p>}
         <div className="col-span-2 flex justify-end gap-2">
-          {p && <button type="button" className="btn btn-ghost" onClick={async () => { if (confirm('삭제할까요?')) { await adminApi(`/api/admin/priests/${p.id}`, { method: 'DELETE' }); onSaved(); } }}>삭제</button>}
+          {p && <button type="button" className="btn btn-danger" onClick={async () => { if (confirm('삭제할까요?')) { await adminApi(`/api/admin/priests/${p.id}`, { method: 'DELETE' }); onSaved(); } }}>삭제</button>}
           <button type="button" className="btn btn-secondary" onClick={onClose}>취소</button>
           <button className="btn btn-primary">저장</button>
         </div>

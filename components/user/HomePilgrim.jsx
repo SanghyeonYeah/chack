@@ -66,7 +66,7 @@ export default function HomePilgrim() {
       >
         {v ? (
           <figure className="fade" style={{ opacity: visible ? 1 : 0 }}>
-            <blockquote className="font-serif text-[26px] leading-[1.8] font-semibold whitespace-pre-line">“{v.text}”</blockquote>
+            <blockquote className="text-[24px] leading-[1.7] font-semibold tracking-[-0.02em] whitespace-pre-line">“{v.text}”</blockquote>
             {v.source && <figcaption className="muted mt-5">{v.source}</figcaption>}
           </figure>
         ) : (
@@ -83,7 +83,7 @@ export default function HomePilgrim() {
 
       {intro && (
         <div className="card mt-6">
-          <ul className="space-y-2">
+          <ul className="space-y-2 small">
             <li>· 키링을 성지의 착 리더에 대면 순례 인장이 찍혀요</li>
             <li>· 키링을 폰에 대면 순례 수첩이 열려요</li>
             <li>· 사진과 메모로 순례를 간직하세요</li>
@@ -101,13 +101,13 @@ export default function HomePilgrim() {
       )}
 
       <section className="mt-12 text-center">
-        <p className="font-serif text-[22px] leading-relaxed">
+        <p className="heading">
           하느님과 함께
           <br />
           거룩한 성지 순례를 떠나봅시다
         </p>
-        {count != null && <p className="muted mt-3">지금까지 성지 {count}곳 순례</p>}
-        <div className="mt-10 space-y-3">
+        {count != null && <p className="chip chip-done mt-4">지금까지 성지 {count}곳 순례</p>}
+        <div className="mt-10 space-y-2">
           <Link href="/regions" className="btn btn-primary btn-block">
             {t.start}
           </Link>

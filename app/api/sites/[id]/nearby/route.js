@@ -1,4 +1,4 @@
-// GET /api/sites/{id}/nearby?token= — T-U-11 주변 미완주 관광지 (최대 5곳)
+// [T-U-11] 근처 관광지
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, route, serviceOf, uuidOrNull } from '@/lib/server/http';
 import { optionalToken } from '@/lib/server/optional-token';

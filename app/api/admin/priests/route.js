@@ -1,4 +1,4 @@
-// P-A-05 신부님 관리 — 목록(?site=) · 등록. 동의 체크 없이는 표시 불가 (DB CHECK + 여기서 한 번 더)
+// [P-A-05] 신부님 목록/등록
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, requireSiteAccess } from '@/lib/server/auth';

@@ -1,5 +1,4 @@
-// T-A-06 / P-A-07 키링 관리 — 목록(?q=&status=&page=) · 상태 변경(PUT {id, status})
-// 도장 수는 우리 기관 관광지에서 받은 도장만 (B4). 분실 처리는 기록 이전과 함께 /transfer 에서
+// [T-A-06] 키링 목록. 분실은 /transfer
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, scopeOrg } from '@/lib/server/auth';

@@ -34,3 +34,10 @@
 | 문구 | 순례 리더 결과는 '인장·순례' 표현 사용 [추정] |
 | DB | 기획서 11장 규칙대로 모든 테이블에 id·created_at·updated_at. 도장 판정은 DB 함수 record_stamp 한 트랜잭션 |
 | 캐시 | 서버 지역 = 도쿄(hnd1, DB와 같은 곳). 사용자 화면 데이터는 폰 메모리에 키링별로 기억해 먼저 보여 주고 뒤에서 갱신, 저장·삭제 성공 시 모두 비움. 서버(CDN) 캐시는 모두에게 같은 성경 구절 API만(5분), 키링별 데이터는 서버 캐시 금지 |
+| 디자인 | 포인트 디자인 시스템(mightycha0826-design.md)으로 교체. tour = 조합 6 청록·주황(따뜻한 회색), pilgrim = 조합 7 남색·라임(차가운 회색). 글꼴 Wanted Sans, 아이콘 Material Symbols Rounded, 다크 모드는 시스템 설정을 따름. 기획서 문구는 그대로 두고 모양만 바꿈. 탭 이름 12px·보조 글자 15px로 디자인 문서(11px·13px)보다 조금 키움(어르신 가독성) |
+| 보안: 칩 UID | DB 에는 UID 원문 대신 HMAC-SHA256(CHIP_UID_KEY) 만 저장(chip_uid_hash). 원문은 로그에도 안 남김. 기존 원문은 `npm run uid:hash` 로 변환 |
+| 보안: UID 단독 | UID 는 복제가 쉬워서 UID 만으로는 도장 불가(설정 allow_uid_only_stamp 기본 false). 일반 칩은 처음 본 UID 에 키링을 묶고, 이후 다른 UID + 같은 URL 은 TAG_MISMATCH |
+| 보안: 424 칩 | NTAG 424 DNA SUN 지원. 서버가 picc/cmac(AES-CMAC) 검증, 읽기 카운터는 반드시 증가(아니면 REPLAYED). 한 번 SUN 으로 찍힌 키링은 이후 고정 URL/UID 로 못 찍음(SUN_REQUIRED). 사용자 폰 탭(/k)도 카운터를 소모 |
+| 보안: 리더 요청 | client_event_id 로 멱등 처리(같은 요청 재전송 시 저장된 결과 반환), 7일 넘은 태그 시각은 TOO_OLD, 리더당 1분 120건 제한. 가상 리더(sim)는 이 제한 밖 |
+| 보안: DB 권한 | 브라우저는 Supabase 를 로그인에만 쓰므로 anon/authenticated 의 테이블·함수 권한을 전부 회수(0007) |
+| 보안: 웹 | 다른 출처의 API 쓰기 요청 403(CSRF), 보안 헤더(HSTS, X-Frame-Options, Referrer-Policy 등), /api/health 는 ENABLE_DEV_TOOLS 일 때만 |

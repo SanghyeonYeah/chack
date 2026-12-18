@@ -1,4 +1,4 @@
-// GET /api/admin/me — 로그인한 관리자 정보 / PUT — T-A-09 기관 정보 수정 / POST {password} — 비밀번호 변경
+// 내 정보 / 기관 정보 수정 / 비번 변경
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

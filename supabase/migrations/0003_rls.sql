@@ -1,4 +1,4 @@
--- 착(CHAK) 0003: 권한(RLS) · 저장소
+-- 0003 RLS
 create or replace function public.is_super() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.admins where user_id = auth.uid() and role = 'super' and is_active)
@@ -18,7 +18,7 @@ begin
   end loop;
 end $$;
 
--- 누구나 읽기 (공개 정보만)
+-- 공개 정보
 create policy regions_read     on public.regions     for select using (true);
 create policy settings_read    on public.settings    for select using (true);
 create policy verses_read      on public.verses      for select using (is_visible);
@@ -30,7 +30,7 @@ create policy priests_read     on public.priests     for select using (is_visibl
 -- 최고 관리자 전용
 create policy regions_super  on public.regions  for all to authenticated using (public.is_super()) with check (public.is_super());
 create policy settings_super on public.settings for all to authenticated using (public.is_super()) with check (public.is_super());
-create policy verses_super   on public.verses   for all to authenticated using (public.is_super()) with check (public.is_super()); -- B8
+create policy verses_super   on public.verses   for all to authenticated using (public.is_super()) with check (public.is_super());
 create policy orgs_super     on public.organizations for all to authenticated using (public.is_super()) with check (public.is_super());
 create policy admins_super   on public.admins   for all to authenticated using (public.is_super()) with check (public.is_super());
 
@@ -56,7 +56,7 @@ create policy priests_admin on public.priests for all to authenticated
   using (public.is_super() or exists (select 1 from public.sites s where s.id = site_id and s.organization_id = public.my_org_id()))
   with check (public.is_super() or exists (select 1 from public.sites s where s.id = site_id and s.organization_id = public.my_org_id()));
 
--- 키링: 배정된 기관만 보기, 상태만 변경 (T-A-06)
+-- 키링
 create policy tokens_admin_read on public.tokens for select to authenticated
   using (public.is_super() or organization_id = public.my_org_id());
 create policy tokens_admin_status on public.tokens for update to authenticated
@@ -65,20 +65,19 @@ create policy tokens_admin_status on public.tokens for update to authenticated
 revoke insert, update, delete on public.tokens from anon, authenticated;
 grant update (status) on public.tokens to authenticated;
 
--- 방문·완주: 우리 기관 관광지에서 찍힌 것만 (B4)
+-- 방문/완주
 create policy visits_admin_read on public.visits for select to authenticated
   using (public.is_super() or exists (select 1 from public.sites s where s.id = site_id and s.organization_id = public.my_org_id()));
 create policy completions_admin_read on public.completions for select to authenticated
   using (public.is_super() or exists (select 1 from public.sites s where s.id = site_id and s.organization_id = public.my_org_id()));
 revoke insert, update, delete on public.visits, public.completions from anon, authenticated;
 
--- 사진·메모·포인트·뱃지·열람 기록: 정책 없음 = 서버(secret key)만 접근
--- (순례자 사진·메모는 최고 관리자도 열람 불가 — 기획서 10장)
+-- 사진, 메모, 포인트 등은 정책 없음 = 아무도 못 봄
 revoke all on public.photos, public.notes, public.point_ledger, public.token_badges, public.token_views,
   public.stamp_logs from anon, authenticated;
 revoke all on private.code_lookup_guard from anon, authenticated;
 
--- 저장소: photos(비공개, 서버만) / media(공개, 관광지·지점 사진·도장·뱃지 이미지)
+-- 버킷
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('photos', 'photos', false, 10485760, array['image/jpeg','image/png','image/webp']),
        ('media',  'media',  true,  10485760, array['image/jpeg','image/png','image/webp'])

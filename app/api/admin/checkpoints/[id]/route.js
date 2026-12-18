@@ -1,4 +1,4 @@
-// T-A-04 / P-A-04 지점 수정 · 삭제(도장 기록이 없을 때만)
+// [T-A-04] 지점 수정/삭제
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, requireCheckpointAccess } from '@/lib/server/auth';

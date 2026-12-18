@@ -1,4 +1,4 @@
--- 착(CHAK) 0004: 임시 시연 데이터 (주소·좌표·소개는 모두 [임시], 관리자 화면에서 교체)
+-- 0004 seed (전부 임시)
 insert into public.settings (key, value) values
   ('base_points', '100'), ('sigungu_multiplier', '5'), ('sido_multiplier', '10'),
   ('pilgrim_points_enabled', 'false'), ('point_exchange_enabled', 'false'),
@@ -20,7 +20,7 @@ begin
   insert into public.regions (name, level, sort_order) values ('충청남도', 'sido', 1) returning id into v_sido;
   insert into public.regions (name, level, parent_id, sort_order) values ('아산시', 'sigungu', v_sido, 1) returning id into v_asan;
   insert into public.regions (name, level, parent_id, sort_order) values ('천안시', 'sigungu', v_sido, 2) returning id into v_cheonan;
-  -- 준비 중 지역 (비활성, T-U-03 "곧 열려요" 확인용)
+  -- 비활성 지역
   insert into public.regions (name, level, parent_id, sort_order, is_active) values
     ('공주시', 'sigungu', v_sido, 3, false), ('부여군', 'sigungu', v_sido, 4, false);
 
@@ -29,7 +29,7 @@ begin
   insert into public.organizations (service, name) values ('tour', '천안 임시 관광지 [임시]') returning id into o_ca;
   insert into public.organizations (service, name) values ('pilgrim', '아산 임시 성지 [임시]') returning id into o_pg;
 
-  -- 현충사: 지점 이름은 기획서 와이어프레임 값
+  -- 현충사
   insert into public.sites (service, organization_id, region_id, name, address, lat, lng, intro, sort_order, is_public)
   values ('tour', o_hc, v_asan, '현충사', '충청남도 아산시 [임시 주소]', 36.800, 127.020, '[임시 소개글]', 1, true)
   returning id into v_id;
@@ -62,7 +62,7 @@ begin
   select v_id, '[임시] 순례 지점 ' || i, i, '[임시] 요약 설명', 36.790 + i * 0.0004, 127.000, true
     from generate_series(1, 3) as i;
 
-  -- 지점마다 리더 1대 + 등록 코드
+  -- 리더
   for r in
     select c.id as cp_id, c.name as cp_name, s.name as site_name, s.organization_id as org
       from public.checkpoints c join public.sites s on s.id = c.site_id
@@ -73,7 +73,7 @@ begin
     perform public.issue_reader_code(v_id);
   end loop;
 
-  -- 시험용 키링
+  -- 테스트 키링
   perform public.issue_tokens('tour', 10, o_hc, 'seed');
   perform public.issue_tokens('tour', 10, o_oe, 'seed');
   perform public.issue_tokens('pilgrim', 20, o_pg, 'seed');

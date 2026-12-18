@@ -39,25 +39,25 @@ export default function HomeTour() {
   return (
     <Shell>
       <section className="flex min-h-[70dvh] flex-col justify-center">
-        <p className="font-serif text-[20px] font-bold tracking-[.3em] text-primary">CHAK · 착</p>
-        <div className="relative mt-8 mb-10 h-56 overflow-hidden rounded-[var(--r-card)] border border-line bg-surface">
+        <p className="section-label tracking-[.2em] text-primary">CHAK · 착</p>
+        <div className="relative mt-6 mb-10 h-56 overflow-hidden rounded-[var(--radius-lg)] bg-row">
           <HanjiHero />
           <div className="absolute right-6 bottom-5 rotate-[-8deg] opacity-90">
             <Stamp name="현충사" size={96} />
           </div>
         </div>
         <h1 className="title">여행을 시작해볼까요?</h1>
-        <p className="muted mt-3 text-[18px]">
+        <p className="muted mt-2">
           키링 하나로 도장을 모으고
           <br />
           그날의 기억을 간직하세요
         </p>
         {summary && (
-          <p className="mt-5 inline-flex self-start rounded-full bg-sunk px-4 py-1.5 small font-semibold">
+          <p className="chip chip-done mt-4 self-start">
             {t.summaryLine(summary.completed, summary.points)}
           </p>
         )}
-        <div className="mt-10 space-y-3">
+        <div className="mt-10 space-y-2">
           <Link href="/regions" className="btn btn-primary btn-block">
             {t.start}
           </Link>
@@ -72,14 +72,14 @@ export default function HomeTour() {
   );
 }
 
-/** 대표 이미지 자리: 한지 위 먹선 산·처마 */
+// 대표 이미지 자리 (이미지 오면 교체): 산 + 처마 선
 function HanjiHero() {
   return (
     <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
-      <rect width="400" height="220" fill="var(--c-surface)" />
-      <circle cx="300" cy="62" r="30" fill="var(--c-accent)" opacity=".18" />
-      <path d="M0 170 C60 120 110 130 160 150 C210 110 260 100 320 140 C350 125 380 128 400 135 V220 H0Z" fill="var(--c-sunk)" />
-      <path d="M0 190 C80 160 140 175 200 182 C270 160 330 165 400 178 V220 H0Z" fill="var(--c-line)" opacity=".7" />
+      <rect width="400" height="220" fill="var(--row)" />
+      <circle cx="300" cy="62" r="30" fill="var(--point)" opacity=".22" />
+      <path d="M0 170 C60 120 110 130 160 150 C210 110 260 100 320 140 C350 125 380 128 400 135 V220 H0Z" fill="var(--track)" opacity=".55" />
+      <path d="M0 190 C80 160 140 175 200 182 C270 160 330 165 400 178 V220 H0Z" fill="var(--track)" />
       <g stroke="var(--c-ink)" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity=".75">
         <path d="M70 150 Q110 128 150 150" />
         <path d="M60 152 Q110 120 160 152" />

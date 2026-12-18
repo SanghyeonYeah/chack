@@ -1,4 +1,4 @@
-// POST /api/admin/checkpoints/reorder {site_id, ids:[...]} — 끌어서 순서 변경 (T-A-04)
+// [T-A-04] 지점 순서
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, requireSiteAccess } from '@/lib/server/auth';

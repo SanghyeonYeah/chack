@@ -1,4 +1,4 @@
-// P-U-07 순례 메모 저장·삭제 (순례 웹만, 500자, 본인만). 관리자 조회 API 없음 (규칙 13)
+// [P-U-07] 순례 메모. 관리자용 API 만들지 마
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, serviceOf, uuidOrNull } from '@/lib/server/http';
 import { requireOwnVisit, requireToken, tokenCodeFrom } from '@/lib/server/token';

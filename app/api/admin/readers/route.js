@@ -1,4 +1,4 @@
-// T-A-05 / P-A-06 리더 관리 — 목록 · 추가(6자리 등록 코드 24시간 발급)
+// [T-A-05] 리더 목록 / 추가
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, requireCheckpointAccess, scopeOrg } from '@/lib/server/auth';

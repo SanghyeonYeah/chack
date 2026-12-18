@@ -1,10 +1,9 @@
--- 착(CHAK) 0001: 기본 테이블 17개 (기획서 11장)
--- 모든 테이블에 id(PK), created_at, updated_at. service = 'tour' / 'pilgrim'
+-- 0001 테이블
 create extension if not exists pgcrypto with schema extensions;
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
--- 공용 도우미 ----------------------------------------------------------
+-- 공용 함수
 create or replace function public.set_updated_at() returns trigger
 language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
 
@@ -13,7 +12,7 @@ language sql immutable set search_path = public, extensions as $$
   select encode(extensions.digest(p, 'sha256'), 'hex')
 $$;
 
--- 1. 지역: 도(sido) > 시·군(sigungu)  (S-02)
+-- 지역 (도 > 시·군)
 create table public.regions (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -26,7 +25,7 @@ create table public.regions (
   check ((level = 'sido' and parent_id is null) or (level = 'sigungu' and parent_id is not null))
 );
 
--- 2. 기관 (S-01)
+-- 기관
 create table public.organizations (
   id uuid primary key default gen_random_uuid(),
   service text not null check (service in ('tour', 'pilgrim')),
@@ -38,7 +37,7 @@ create table public.organizations (
   created_at timestamptz not null default now()
 );
 
--- 3. 관리자 (Supabase Auth 계정과 연결)
+-- 관리자
 create table public.admins (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique references auth.users(id) on delete cascade,
@@ -50,7 +49,7 @@ create table public.admins (
   check ((role = 'super' and organization_id is null) or (role = 'org' and organization_id is not null))
 );
 
--- 4. 관광지 / 성지
+-- 관광지 / 성지
 create table public.sites (
   id uuid primary key default gen_random_uuid(),
   service text not null check (service in ('tour', 'pilgrim')),
@@ -69,7 +68,7 @@ create table public.sites (
   parking text,
   phone text,
   stamp_image_path text,
-  base_points int check (base_points is null or base_points >= 0), -- 비우면 settings.base_points (B1)
+  base_points int check (base_points is null or base_points >= 0), -- null = 기본값
   diocese text,                        -- 성지: 소속 교구
   history_text text,                   -- 성지: 역사 · 순교자 이야기
   mass_times text,                     -- 성지: 미사 시간
@@ -93,7 +92,7 @@ end $$;
 create trigger sites_guard before insert or update on public.sites
   for each row execute function public.sites_guard();
 
--- 5. 지점
+-- 지점
 create table public.checkpoints (
   id uuid primary key default gen_random_uuid(),
   site_id uuid not null references public.sites(id),
@@ -109,13 +108,13 @@ create table public.checkpoints (
 );
 create index checkpoints_site_idx on public.checkpoints(site_id);
 
--- 6. 현장 리더 (T-A-05 / P-A-06)
+-- 현장 리더
 create table public.readers (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id),
   checkpoint_id uuid references public.checkpoints(id) on delete set null,
   name text not null,
-  token_hash text unique,              -- 리더 토큰은 해시로만 저장
+  token_hash text unique,              -- 해시만
   reg_code text,                       -- 6자리 등록 코드 (24시간)
   reg_code_expires_at timestamptz,
   pin_hash text,                       -- sha256(리더id || ':' || PIN)
@@ -128,7 +127,7 @@ create table public.readers (
 );
 create unique index readers_reg_code_uq on public.readers(reg_code) where reg_code is not null;
 
--- 7. 키링
+-- 키링
 create table public.tokens (
   id uuid primary key default gen_random_uuid(),
   service text not null check (service in ('tour', 'pilgrim')),
@@ -143,7 +142,7 @@ create table public.tokens (
 );
 create index tokens_org_idx on public.tokens(organization_id);
 
--- 8. 방문(도장)
+-- 방문 (= 도장)
 create table public.visits (
   id uuid primary key default gen_random_uuid(),
   token_id uuid not null references public.tokens(id),
@@ -151,7 +150,7 @@ create table public.visits (
   site_id uuid not null references public.sites(id),
   reader_id uuid references public.readers(id) on delete set null,
   visit_date date not null,            -- tagged_at의 한국 날짜
-  tagged_at timestamptz not null,      -- 실제 태그 시각 (오프라인 포함)
+  tagged_at timestamptz not null,      -- 리더 시각
   received_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   unique (token_id, checkpoint_id, visit_date)
@@ -159,7 +158,7 @@ create table public.visits (
 create index visits_token_idx on public.visits(token_id, tagged_at);
 create index visits_site_date_idx on public.visits(site_id, visit_date);
 
--- 9. 완주
+-- 완주
 create table public.completions (
   id uuid primary key default gen_random_uuid(),
   token_id uuid not null references public.tokens(id),
@@ -170,7 +169,7 @@ create table public.completions (
   unique (token_id, site_id)
 );
 
--- 10. 사진 (방문 1건에 붙음, 비공개 저장소)
+-- 사진
 create table public.photos (
   id uuid primary key default gen_random_uuid(),
   token_id uuid not null references public.tokens(id),
@@ -183,7 +182,7 @@ create table public.photos (
 );
 create index photos_visit_idx on public.photos(visit_id);
 
--- 11. 메모 (방문 1건에 1개)
+-- 순례 메모. 관리자 쪽 select 금지
 create table public.notes (
   id uuid primary key default gen_random_uuid(),
   token_id uuid not null references public.tokens(id),
@@ -192,7 +191,7 @@ create table public.notes (
   created_at timestamptz not null default now()
 );
 
--- 12. 포인트 내역 (5.2: 잔액은 합계로 계산)
+-- 포인트. 잔액은 sum()
 create table public.point_ledger (
   id uuid primary key default gen_random_uuid(),
   token_id uuid not null references public.tokens(id),
@@ -201,10 +200,10 @@ create table public.point_ledger (
   ref_id uuid,                         -- site_complete: 관광지 id / 보너스: 지역 id
   memo text,
   created_at timestamptz not null default now(),
-  unique (token_id, kind, ref_id)      -- 사유 + 대상 중복 지급 방지
+  unique (token_id, kind, ref_id)
 );
 
--- 13. 뱃지 (시·군, 도)
+-- 지역 뱃지
 create table public.token_badges (
   id uuid primary key default gen_random_uuid(),
   token_id uuid not null references public.tokens(id),
@@ -214,7 +213,7 @@ create table public.token_badges (
   unique (token_id, region_id)
 );
 
--- 14. 열람 기록 (재태그 지표)
+-- 열람 기록
 create table public.token_views (
   id uuid primary key default gen_random_uuid(),
   token_id uuid not null references public.tokens(id),
@@ -224,7 +223,7 @@ create table public.token_views (
 );
 create index token_views_token_idx on public.token_views(token_id, opened_at);
 
--- 15. 신부님 (P-A-07)
+-- 신부님
 create table public.priests (
   id uuid primary key default gen_random_uuid(),
   site_id uuid not null references public.sites(id),
@@ -238,10 +237,10 @@ create table public.priests (
   is_visible boolean not null default false,
   sort_order int not null default 0,
   created_at timestamptz not null default now(),
-  check (not is_visible or consent_checked)   -- 동의 없이 표시 불가
+  check (not is_visible or consent_checked)   -- 동의 없으면 표시 불가
 );
 
--- 16. 성경 구절 (P-A-08)
+-- 성경 구절. seed 에 본문 넣지 마
 create table public.verses (
   id uuid primary key default gen_random_uuid(),
   text text not null,
@@ -251,7 +250,7 @@ create table public.verses (
   created_at timestamptz not null default now()
 );
 
--- 17. 설정 (S-05)
+-- 설정
 create table public.settings (
   id uuid primary key default gen_random_uuid(),
   key text not null unique,
@@ -268,7 +267,7 @@ language sql stable set search_path = public as $$
   select coalesce((select (value #>> '{}')::boolean from public.settings where key = p_key), p_default)
 $$;
 
--- 18. 도장 요청 로그 (문제 추적용, 14장)
+-- 도장 로그. "안 찍혀요" 오면 여기부터
 create table public.stamp_logs (
   id uuid primary key default gen_random_uuid(),
   reader_id uuid,
@@ -281,7 +280,7 @@ create table public.stamp_logs (
 );
 create index stamp_logs_created_idx on public.stamp_logs(created_at desc);
 
--- 모든 테이블: updated_at 칸 + 자동 갱신
+-- updated_at 트리거 일괄
 do $$
 declare t text;
 begin
@@ -294,7 +293,8 @@ begin
   end loop;
 end $$;
 
--- 사진 3장 제한 (settings.photo_limit_per_visit, 13장)
+-- 사진 장수 제한
+-- for update 가 락 역할. 빼면 동시 업로드로 4장 됨
 create or replace function public.photos_guard() returns trigger
 language plpgsql set search_path = public as $$
 declare v_token uuid; v_count int;
@@ -312,7 +312,7 @@ end $$;
 create trigger photos_guard before insert on public.photos
   for each row execute function public.photos_guard();
 
--- 내부: 틀린 코드 차단 카운터 (D4, IP는 해시)
+-- 틀린 코드 카운터
 create table private.code_lookup_guard (
   ip_hash text primary key,
   fail_count int not null default 0,

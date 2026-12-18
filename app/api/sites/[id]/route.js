@@ -1,4 +1,4 @@
-// GET /api/sites/{id} — T-U-05 / P-U-04 상세 + 지점 (+ 표시 켜진 신부님만)
+// [T-U-05] 관광지 상세
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, route, serviceOf, uuidOrNull } from '@/lib/server/http';
 import { optionalToken } from '@/lib/server/optional-token';

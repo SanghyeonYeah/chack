@@ -1,4 +1,4 @@
-// POST /api/admin/upload {kind, ext} — 공개 media 버킷 서명 업로드 주소 (관광지·지점·도장·뱃지·신부님 사진)
+// 관리자 이미지 업로드 URL
 import { randomUUID } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route } from '@/lib/server/http';

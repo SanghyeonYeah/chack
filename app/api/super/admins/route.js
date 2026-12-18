@@ -1,4 +1,4 @@
-// S-01 기관 관리자 계정 발급 (임시 비밀번호는 응답에 한 번만)
+// [S-01] 관리자 계정 발급. 임시 비번 한 번만 나감
 import { randomBytes } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';

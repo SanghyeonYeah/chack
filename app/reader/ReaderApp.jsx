@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clearQueue, enqueue, peekQueue, queueCount, removeFromQueue, QUEUE_MAX } from '@/lib/reader/queue';
-import { normalizeUid, readCodeFromMessage } from '@/lib/reader/nfc';
+import { normalizeUid, readTagFromMessage } from '@/lib/reader/nfc';
 import { messageFor } from '@/lib/reader/messages';
 
 // 기기 저장 설정: { readerId, readerToken, readerName, checkpointName, siteName, service, pinHash }
@@ -76,6 +76,7 @@ export default function ReaderApp() {
   const displayTimer = useRef(null);
   const flushingRef = useRef(false);
   const scanAbortRef = useRef(null);
+  const flushRef = useRef(async () => {});
 
   const refreshPending = useCallback(async () => {
     try {
@@ -101,7 +102,8 @@ export default function ReaderApp() {
 
   // R-01 → R-02: 태그 처리
   const handleTag = useCallback(
-    async (code, chipUid) => {
+    async (tag, chipUid) => {
+      const { code, picc, cmac } = tag;
       const cfg = configRef.current;
       if (!cfg || screenRef.current !== 'scanning') return;
       if (!code && !chipUid) {
@@ -114,7 +116,21 @@ export default function ReaderApp() {
       if (last && now - last < DUP_WINDOW_MS) return;
       recentRef.current.set(key, now);
 
-      const item = { code, chip_uid: chipUid, tagged_at: new Date(now).toISOString() };
+      // client_event_id: 응답 유실로 재전송돼도 서버가 한 번만 처리
+      const item = { code, picc, cmac, chip_uid: chipUid, tagged_at: new Date(now).toISOString(), client_event_id: crypto.randomUUID() };
+      // 큐에 뭐가 남아 있으면 새 탭도 큐 뒤로. 순서 바뀌면 SUN 카운터가 거꾸로 가서 REPLAYED 남
+      const waiting = await queueCount().catch(() => 0);
+      if (waiting > 0) {
+        const saved = await enqueue(item).catch(() => false);
+        await refreshPending();
+        void flushRef.current();
+        show(
+          saved
+            ? { tone: 'info', title: '저장했어요!', lines: ['연결되면 자동으로 보낼게요'], ms: 2500 }
+            : { tone: 'error', title: '저장 공간이 가득 찼어요', lines: ['인터넷 연결을 확인해 주세요'], ms: 3000 },
+        );
+        return;
+      }
       try {
         const res = await postJson('/api/reader/stamp', { items: [item] }, cfg.readerToken);
         if (res.status === 401) {
@@ -157,7 +173,7 @@ export default function ReaderApp() {
       scanAbortRef.current = ac;
       const reader = new window.NDEFReader();
       reader.onreading = (ev) => {
-        void handleTagRef.current(readCodeFromMessage(ev.message), normalizeUid(ev.serialNumber));
+        void handleTagRef.current(readTagFromMessage(ev.message), normalizeUid(ev.serialNumber));
       };
       reader.onreadingerror = () => {
         if (screenRef.current === 'scanning') show(messageFor({ result: 'UNREADABLE' }, configRef.current?.service));
@@ -183,7 +199,7 @@ export default function ReaderApp() {
         if (batch.length === 0) break;
         const res = await postJson(
           '/api/reader/stamp',
-          { items: batch.map((b) => ({ code: b.code, chip_uid: b.chip_uid, tagged_at: b.tagged_at })) },
+          { items: batch.map((b) => ({ code: b.code, chip_uid: b.chip_uid, picc: b.picc, cmac: b.cmac, tagged_at: b.tagged_at, client_event_id: b.client_event_id })) },
           cfg.readerToken,
           15_000,
         );
@@ -207,6 +223,7 @@ export default function ReaderApp() {
       void refreshPending();
     }
   }, [refreshPending]);
+  flushRef.current = flush;
 
   // 처음 열 때
   useEffect(() => {

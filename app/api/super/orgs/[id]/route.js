@@ -1,4 +1,4 @@
-// S-01 기관 수정(이름·연락처·활성) · 관광지 배정(assign_site)
+// [S-01] 기관 수정
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

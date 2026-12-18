@@ -1,4 +1,4 @@
-// T-A-04 / P-A-04 지점 관리 — 목록(?site=) · 등록
+// [T-A-04] 지점 목록/등록
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, requireSiteAccess } from '@/lib/server/auth';

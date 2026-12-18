@@ -157,9 +157,9 @@ export default function SitePage({ params }) {
       <ol className="mt-4 space-y-2">
         {d.checkpoints.map((c, i) => (
           <li key={c.id}>
-            <Link href={`/sites/${id}/cp/${c.id}`} className="card flex items-center gap-4 p-4 hover:border-primary">
+            <Link href={`/sites/${id}/cp/${c.id}`} className="card card-link press-row flex items-center gap-4 p-4">
               <span
-                className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-primary font-bold ${c.stamped_at ? 'bg-primary text-on-primary' : 'text-primary'}`}
+                className={`grid h-10 w-10 shrink-0 place-items-center rounded-full num font-semibold ${c.stamped_at ? 'bg-primary text-on-primary' : 'bg-surface text-primary shadow-[inset_0_0_0_2px_var(--track)]'}`}
                 aria-hidden
               >
                 {i + 1}

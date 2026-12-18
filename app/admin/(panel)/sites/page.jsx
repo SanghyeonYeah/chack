@@ -53,7 +53,7 @@ export default function SitesAdmin() {
             </Td>
             <Td className="whitespace-nowrap text-right">
               <button className="btn btn-secondary btn-sm" onClick={() => setEdit(s.id)}>수정</button>
-              <button className="btn btn-ghost btn-sm" onClick={() => remove(s)}>삭제</button>
+              <button className="btn btn-danger btn-sm" onClick={() => remove(s)}>삭제</button>
             </Td>
           </tr>
         ))}

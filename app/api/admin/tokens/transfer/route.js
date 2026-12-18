@@ -1,5 +1,4 @@
-// POST /api/admin/tokens/transfer {old_code, new_code} — 분실 처리 + 기록 이전 (B5, 한 트랜잭션: DB 함수)
-// GET  /api/admin/tokens/transfer?code= — 새 키링 후보 확인 (stock + 기록 없음)
+// [T-A-06] 분실 키링 기록 이사
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

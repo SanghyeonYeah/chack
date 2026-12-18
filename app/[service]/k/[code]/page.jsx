@@ -27,7 +27,11 @@ export default function KeyringEntry({ params }) {
     // 키링을 다시 대면 진행 중인 업로드를 끊음
     const stopped = uploads?.stopAll('키링을 다시 대서 사진 올리기를 멈췄어요');
     broadcastStop();
-    api(`/api/tokens/${encodeURIComponent(code)}?via=nfc`)
+    // 424 칩이 붙여 준 picc/cmac 은 서버로 넘기고, 주소창에서는 replace 로 지움
+    const sp = new URLSearchParams(window.location.search);
+    const q = new URLSearchParams({ via: 'nfc' });
+    for (const k of ['picc', 'cmac']) if (sp.get(k)) q.set(k, sp.get(k));
+    api(`/api/tokens/${encodeURIComponent(code)}?${q}`)
       .then((d) => {
         const { isNew, others } = rememberKeyring(service, d.code);
         const q = new URLSearchParams({ via: 'nfc' });

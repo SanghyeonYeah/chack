@@ -1,4 +1,4 @@
-// P-A-08 성경 구절 관리 — 최고 관리자만 수정 (B8). 기관 관리자는 읽기만
+// [P-A-08] 구절 목록/등록
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

@@ -7,7 +7,8 @@ export const runtime = 'nodejs';
 export const preferredRegion = 'icn1';
 export const dynamic = 'force-dynamic';
 
-/** 리더 등록: 6자리 등록 코드 → 리더 토큰 발급 (T-A-05에서 발급한 코드, 24시간 유효) */
+// 리더 등록
+// 6자리라 찍어보기 막아야 됨
 export async function POST(req) {
   const sb = supabaseAdmin();
   const key = ipKey(req, 'reader-register');

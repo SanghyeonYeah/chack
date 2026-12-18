@@ -5,7 +5,7 @@ export const runtime = 'nodejs';
 export const preferredRegion = 'icn1';
 export const dynamic = 'force-dynamic';
 
-/** 리더 상태 신호(1분마다): 마지막 접속 시각·대기 전송 수 기록, 이름·PIN 변경 반영 */
+// 리더 heartbeat. 응답에 이름/PIN 실어서 보냄
 export async function POST(req) {
   const token = bearer(req);
   if (!token) return json({ ok: false, error: 'READER_INVALID' }, 401);

@@ -36,7 +36,7 @@ export default function RegionsSuper() {
             <Td><button className={`chip ${r.is_active ? 'chip-done' : ''}`} onClick={() => run(() => adminApi(`/api/super/regions/${r.id}`, { method: 'PUT', body: { is_active: !r.is_active } }))}>{r.is_active ? '활성' : '비활성'}</button></Td>
             <Td className="whitespace-nowrap text-right">
               <button className="btn btn-secondary btn-sm" onClick={() => setEdit(r)}>수정</button>
-              <button className="btn btn-ghost btn-sm" onClick={() => confirm(`${r.name}을(를) 삭제할까요?`) && run(() => adminApi(`/api/super/regions/${r.id}`, { method: 'DELETE' }))}>삭제</button>
+              <button className="btn btn-danger btn-sm" onClick={() => confirm(`${r.name}을(를) 삭제할까요?`) && run(() => adminApi(`/api/super/regions/${r.id}`, { method: 'DELETE' }))}>삭제</button>
             </Td>
           </tr>
         ))}

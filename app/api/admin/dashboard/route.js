@@ -1,4 +1,4 @@
-// GET /api/admin/dashboard?org= — T-A-02 / P-A-02 대시보드 (우리 기관 관광지에서 찍힌 도장 기준, B4)
+// [T-A-02] 대시보드 숫자
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { json, must, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, scopeOrg } from '@/lib/server/auth';

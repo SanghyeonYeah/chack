@@ -70,7 +70,7 @@ export default function UploadPage({ params }) {
   return (
     <Shell back={{ href: `/me/visits/${visitId}` }}>
       <p className="section-label">{service === 'pilgrim' ? '사진 · 메모 등록' : '사진 등록'}</p>
-      <h1 className="title mt-1 text-[24px]">{label}</h1>
+      <h1 className="title mt-1">{label}</h1>
 
       <section className="card mt-6">
         <p className="font-semibold">사진 <span className="small muted">({d.photos.length + files.length} / {d.photo_limit}장)</span></p>
@@ -93,7 +93,7 @@ export default function UploadPage({ params }) {
                 </div>
               ))}
               {files.length < room && (
-                <button className="grid aspect-square place-items-center rounded-lg border-2 border-dashed border-line text-muted" onClick={() => input.current?.click()}>
+                <button className="grid aspect-square place-items-center rounded-[var(--radius-md)] border-2 border-dashed border-line bg-row text-muted" onClick={() => input.current?.click()}>
                   <span className="text-center small">＋<br />사진 선택</span>
                 </button>
               )}

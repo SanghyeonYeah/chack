@@ -142,30 +142,30 @@ function Me() {
   return (
     <Shell>
       {switcher}
-      {notices.multi > 1 && <p className="mb-3 rounded-[var(--r-btn)] bg-sunk px-4 py-2 small">이 폰에 키링이 {notices.multi}개 연결되어 있어요</p>}
-      {notices.first && <p className="fade-up mb-4 rounded-[var(--r-card)] border border-accent/40 bg-surface p-4 font-semibold">{t.firstKeyring}</p>}
+      {notices.multi > 1 && <p className="notice mb-3 small"><span className="material-symbols-rounded" aria-hidden>key</span>이 폰에 키링이 {notices.multi}개 연결되어 있어요</p>}
+      {notices.first && <p className="notice notice--warn fade-up mb-4"><span className="material-symbols-rounded" aria-hidden>new_releases</span>{t.firstKeyring}</p>}
 
       {/* ① 상단 요약 */}
       <header className="flex items-end justify-between gap-3">
         <div>
-          <p className="section-label">키링 <span className="tabular-nums">{maskCode(d.code)}</span></p>
+          <p className="section-label">키링 <span className="num">{maskCode(d.code)}</span></p>
           <h1 className="title mt-1">{t.recordTitle}</h1>
         </div>
       </header>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="card p-4">
           <p className="small muted">{service === 'pilgrim' ? '순례한 성지' : '완주한 관광지'}</p>
-          <p className="font-serif text-[28px] font-bold tabular-nums">{d.completed_count}<span className="text-[18px]">곳</span></p>
+          <p className="count mt-1">{d.completed_count}<span className="ml-0.5 text-[17px] font-semibold">곳</span></p>
         </div>
         {d.points != null ? (
           <div className="card p-4">
             <p className="small muted">총 포인트</p>
-            <p className="font-serif text-[28px] font-bold tabular-nums">{d.points.toLocaleString()}<span className="text-[18px]">P</span></p>
+            <p className="count mt-1">{d.points.toLocaleString()}<span className="ml-0.5 text-[17px] font-semibold">P</span></p>
           </div>
         ) : (
           <div className="card p-4">
             <p className="small muted">방문한 {t.place}</p>
-            <p className="font-serif text-[28px] font-bold tabular-nums">{d.sites.length}<span className="text-[18px]">곳</span></p>
+            <p className="count mt-1">{d.sites.length}<span className="ml-0.5 text-[17px] font-semibold">곳</span></p>
           </div>
         )}
       </div>

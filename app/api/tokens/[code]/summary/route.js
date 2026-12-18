@@ -1,4 +1,4 @@
-// GET /api/tokens/{code}/summary — T-U-12 / P-U-09 기록: 포인트·지역 완료율·뱃지
+// [T-U-12] 내 정보
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { json, must, route, serviceOf } from '@/lib/server/http';
 import { requireToken } from '@/lib/server/token';

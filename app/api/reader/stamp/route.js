@@ -1,33 +1,46 @@
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { bearer, json } from '@/lib/server/http';
+import { bearer, json, uuidOrNull } from '@/lib/server/http';
 import { KEYRING_CODE_RE } from '@/lib/keyring-code';
+import { hashUid } from '@/lib/server/chip';
+import { verifySun } from '@/lib/server/sun';
 
 export const runtime = 'nodejs';
-export const preferredRegion = 'icn1'; // 서울: 태그→결과 1.5초 목표
+export const preferredRegion = 'icn1'; // 1.5초 안에 끝내야 됨
 export const dynamic = 'force-dynamic';
 
-const UID_RE = /^[0-9A-F]{8,20}$/;
+const HEX = (n) => new RegExp(`^[0-9A-Fa-f]{${n}}$`);
+const PICC_RE = HEX(32);
+const CMAC_RE = HEX(16);
 
 function parseItem(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const code =
-    typeof raw.code === 'string' && KEYRING_CODE_RE.test(raw.code.toUpperCase()) ? raw.code.toUpperCase() : null;
-  const uid =
-    typeof raw.chip_uid === 'string' && UID_RE.test(raw.chip_uid.toUpperCase()) ? raw.chip_uid.toUpperCase() : null;
+  const up = (v) => (typeof v === 'string' ? v.trim().toUpperCase() : '');
+  const code = KEYRING_CODE_RE.test(up(raw.code)) ? up(raw.code) : null;
+  const picc = PICC_RE.test(up(raw.picc)) ? up(raw.picc) : null;
+  const cmac = CMAC_RE.test(up(raw.cmac)) ? up(raw.cmac) : null;
   const tagged =
     typeof raw.tagged_at === 'string' && !Number.isNaN(Date.parse(raw.tagged_at))
       ? new Date(raw.tagged_at).toISOString()
       : null;
-  if (!code && !uid) return null;
-  return { code, chip_uid: uid, tagged_at: tagged };
+  const item = {
+    code,
+    picc: picc && cmac ? picc : null,
+    cmac: picc && cmac ? cmac : null,
+    chip_uid: typeof raw.chip_uid === 'string' ? raw.chip_uid : null,
+    tagged_at: tagged,
+    client_event_id: uuidOrNull(raw.client_event_id),
+  };
+  if (!item.code && !item.picc && !item.chip_uid) return null;
+  return item;
 }
 
-/** 도장 요청·결과 로그 (14장). 실패해도 도장 처리에는 영향 없음 */
-async function log(sb, readerId, item, result, error) {
+// 로그 실패해도 도장은 찍힌 걸로. UID 원문은 로그에도 안 남김
+async function log(sb, readerId, item, uidHash, result, error) {
   const { error: e } = await sb.from('stamp_logs').insert({
     reader_id: readerId,
     code: item.code,
-    chip_uid: item.chip_uid,
+    chip_uid_hash: uidHash,
+    client_event_id: item.client_event_id,
     tagged_at: item.tagged_at,
     result,
     error,
@@ -35,15 +48,12 @@ async function log(sb, readerId, item, result, error) {
   if (e) console.error('[stamp_logs]', e.message);
 }
 
-/**
- * POST /api/reader/stamp
- * header: Authorization: Bearer <리더 토큰>
- * body:   { items: [{ code, chip_uid, tagged_at }] }  실시간 1건, 오프라인 재전송 최대 50건
- * 도장 판정은 DB 함수 record_stamp(기획서 11.1 순서)가 한 트랜잭션으로 처리한다.
- */
+// Bearer <리더 토큰>
+// items 최대 50 (오프라인 큐). 항목: code, picc+cmac(SUN), chip_uid, tagged_at, client_event_id
+// 판정은 record_stamp() 가 다 함. 여기선 SUN 검증 + UID 해시만
 export async function POST(req) {
   const token = bearer(req);
-  if (!token) return json({ ok: false, error: 'READER_INVALID', results: [] }, 401);
+  if (!token || token.length > 200) return json({ ok: false, error: 'READER_INVALID', results: [] }, 401);
 
   const body = await req.json().catch(() => null);
   const items = Array.isArray(body?.items) ? body.items : [];
@@ -51,28 +61,63 @@ export async function POST(req) {
 
   const sb = supabaseAdmin();
   const results = [];
+  // 로그는 모아서 마지막에 기다림
+  // 안 기다리면 반은 증발함. 겪어봄
+  const logs = [];
+  const flush = () => Promise.allSettled(logs);
+  // 병렬로 바꾸지 마. 완주 두 번 남 + SUN 카운터 순서 꼬임
   for (const raw of items) {
     const item = parseItem(raw);
     if (!item) {
       results.push({ result: 'UNREADABLE' });
       continue;
     }
+
+    let uidHash = null;
+    let sunCtr = null;
+    if (item.picc) {
+      const sun = verifySun({ picc: item.picc, cmac: item.cmac });
+      if (!sun) {
+        // 위조/깨진 태그. DB 까지 안 감 (리더 확인 전이라 DB 로그도 안 씀. 아무나 로그 테이블 채우면 곤란)
+        console.warn('[stamp] TAG_INVALID', item.code);
+        results.push({ result: 'TAG_INVALID' });
+        continue;
+      }
+      uidHash = hashUid(sun.uid);
+      sunCtr = sun.ctr;
+      if (!uidHash) {
+        logs.push(log(sb, null, item, null, 'SERVER_ERROR', 'CHIP_UID_KEY'));
+        await flush();
+        return json({ ok: false, error: 'SERVER_ERROR', results }, 500);
+      }
+    } else if (item.chip_uid) {
+      uidHash = hashUid(item.chip_uid);
+    }
+
     const { data, error } = await sb.rpc('record_stamp', {
       p_reader_token: token,
       p_code: item.code,
-      p_chip_uid: item.chip_uid,
+      p_chip_uid_hash: uidHash,
       p_tagged_at: item.tagged_at,
+      p_sun_ctr: sunCtr,
+      p_client_event_id: item.client_event_id,
     });
     if (error) {
       console.error('[record_stamp]', error);
-      await log(sb, null, item, 'SERVER_ERROR', error.message);
-      return json({ ok: false, error: 'SERVER_ERROR', results }, 500); // 처리된 건수만큼 results 반환
+      logs.push(log(sb, null, item, uidHash, 'SERVER_ERROR', error.message));
+      await flush();
+      // 처리된 데까지만 돌려줌
+      return json({ ok: false, error: 'SERVER_ERROR', results }, 500);
     }
-    await log(sb, data.reader_id ?? null, item, data.result, null);
+    if (!data.repeated) logs.push(log(sb, data.reader_id ?? null, item, uidHash, data.result, null));
     if (data.result === 'READER_INVALID' || data.result === 'READER_INACTIVE') {
+      await flush();
       return json({ ok: false, error: data.result, results }, 401);
     }
-    results.push(data);
+    // reader_id 는 리더한테 돌려줄 필요 없음
+    const { reader_id: _r, repeated: _p, ...out } = data;
+    results.push(out);
   }
+  await flush();
   return json({ ok: true, results });
 }

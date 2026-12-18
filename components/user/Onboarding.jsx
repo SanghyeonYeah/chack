@@ -30,7 +30,7 @@ export default function Onboarding({ onDone }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[430px] flex-col px-[var(--gutter)] pt-4 pb-8">
       <div className="flex justify-end">
-        <button className="btn btn-ghost btn-sm" onClick={finish}>
+        <button className="btn btn-text btn-sm" onClick={finish}>
           건너뛰기
         </button>
       </div>
@@ -41,11 +41,11 @@ export default function Onboarding({ onDone }) {
       >
         {CARDS.map((c, n) => (
           <section key={n} className="flex flex-col justify-center px-1" aria-roledescription="slide" aria-label={`${n + 1} / 4`}>
-            <div className="mb-10 grid h-60 place-items-center rounded-[var(--r-card)] border border-line bg-surface">
+            <div className="mb-10 grid h-60 place-items-center rounded-[var(--radius-lg)] bg-row">
               <Art kind={c.art} />
             </div>
-            <h2 className="title text-[26px]">{c.title}</h2>
-            {c.body && <p className="muted mt-3 text-[18px]">{c.body}</p>}
+            <h2 className="title">{c.title}</h2>
+            {c.body && <p className="muted mt-2">{c.body}</p>}
           </section>
         ))}
       </div>
@@ -55,7 +55,7 @@ export default function Onboarding({ onDone }) {
         ))}
       </div>
       {i < 3 ? (
-        <button className="btn btn-secondary btn-block" onClick={() => go(i + 1)}>
+        <button className="btn btn-primary btn-block" onClick={() => go(i + 1)}>
           다음
         </button>
       ) : (

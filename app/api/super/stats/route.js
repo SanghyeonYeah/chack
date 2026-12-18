@@ -1,4 +1,4 @@
-// S-04 전체 통계: 두 웹 전체 + 기관별 (참여 키링, 도장, 완주, 재태그)
+// [S-04] 전체 통계
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { json, must, route } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

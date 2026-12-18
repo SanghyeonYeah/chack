@@ -54,6 +54,10 @@ export default function SettingsSuper() {
             <input type="checkbox" className="mt-1 h-6 w-6" checked={s.point_exchange_enabled === true} onChange={(e) => setS({ ...s, point_exchange_enabled: e.target.checked })} />
             <span><b>포인트 교환</b> (point_exchange_enabled)<br /><span className="small muted">v1에서는 실제 교환 없이 안내 화면만 보여요</span></span>
           </label>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1 h-6 w-6" checked={s.allow_uid_only_stamp === true} onChange={(e) => setS({ ...s, allow_uid_only_stamp: e.target.checked })} />
+            <span><b>칩 UID 만으로 도장 허용</b> (allow_uid_only_stamp)<br /><span className="small muted">UID 는 복제가 쉬워서 기본은 꺼짐. 주소를 못 읽는 칩이 있을 때만 켜 주세요</span></span>
+          </label>
           <Field label="방문 1건당 사진 최대 장수"><input className="input" type="number" min={1} max={10} value={s.photo_limit_per_visit} onChange={num('photo_limit_per_visit')} /></Field>
         </div>
         <div className="col-span-2 flex justify-end"><button className="btn btn-primary">저장</button></div>

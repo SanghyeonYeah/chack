@@ -97,7 +97,7 @@ function CheckpointsAdmin() {
               <button className="btn btn-ghost btn-sm" onClick={() => move(i, 1)} aria-label="아래로">▼</button>
               <button className={`chip ${c.is_public ? 'chip-done' : ''}`} onClick={() => togglePublic(c)}>{c.is_public ? '공개' : '비공개'}</button>
               <button className="btn btn-secondary btn-sm" onClick={() => setEdit(c)}>수정</button>
-              <button className="btn btn-ghost btn-sm" onClick={() => remove(c)}>삭제</button>
+              <button className="btn btn-danger btn-sm" onClick={() => remove(c)}>삭제</button>
             </div>
           </li>
         ))}

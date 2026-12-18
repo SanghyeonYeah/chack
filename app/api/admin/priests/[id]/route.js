@@ -1,4 +1,4 @@
-// P-A-05 신부님 수정 · 삭제
+// [P-A-05] 신부님 수정/삭제
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin, requireSiteAccess } from '@/lib/server/auth';
@@ -23,7 +23,7 @@ export const PUT = route(async (req, { params }) => {
   const { pid, p } = await ctx(params);
   const patch = pick(await readJson(req), priestSpec);
   const next = { ...p, ...patch };
-  if (patch.consent_checked === false) patch.is_visible = false; // 동의를 풀면 표시도 끔
+  if (patch.consent_checked === false) patch.is_visible = false; // 안 끄면 CHECK 에 걸림
   else if (next.is_visible && !next.consent_checked) throw new HttpError(400, 'CONSENT_REQUIRED');
   must(await supabaseAdmin().from('priests').update(patch).eq('id', pid));
   return json({ ok: true });

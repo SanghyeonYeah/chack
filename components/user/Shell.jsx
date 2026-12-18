@@ -11,15 +11,14 @@ export default function Shell({ children, tabbar = true, back, className = '' })
     <div className={tabbar ? 'has-tabbar' : ''}>
       <main className={`page ${tabbar ? '' : 'page-bare'} ${className}`}>
         {back && (
-          <Link href={back.href} className="back -ml-1 mb-2">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="m15 5-7 7 7 7" />
-            </svg>
-            {back.label ?? '뒤로'}
+          <Link href={back.href} className="back icon-btn -ml-3 mb-1" aria-label={back.label ?? '뒤로'}>
+            <span className="material-symbols-rounded" aria-hidden>
+              arrow_back
+            </span>
           </Link>
         )}
         {children}
-        <footer className="mt-14 space-y-1 text-center small muted">
+        <footer className="mt-14 space-y-1 text-center caption muted">
           {service === 'pilgrim' && <p>착 순례 기록은 개인 기록용이며 교회의 공식 인증이 아닙니다</p>}
           <p>
             <Link href="/privacy" className="underline underline-offset-4">
@@ -33,24 +32,39 @@ export default function Shell({ children, tabbar = true, back, className = '' })
   );
 }
 
-export function Loading({ label = '불러오는 중…' }) {
+// 빈 화면: 88px 회색 원 + 아이콘 + 제목 한 줄 + (있으면) 버튼 하나
+export function EmptyState({ icon = 'inbox', title, tone, action }) {
   return (
-    <div className="py-20 text-center muted" role="status">
-      {label}
+    <div className={`empty ${tone ? `empty--${tone}` : ''}`} role={tone === 'error' ? 'alert' : tone === 'loading' ? 'status' : undefined}>
+      <div className="empty-icon">
+        <span className="material-symbols-rounded" aria-hidden>
+          {icon}
+        </span>
+      </div>
+      <p className="subtitle">{title}</p>
+      {action}
     </div>
   );
 }
 
+export function Loading({ label = '불러오는 중' }) {
+  return <EmptyState tone="loading" icon="progress_activity" title={label} />;
+}
+
 export function ErrorBox({ message, onRetry }) {
   return (
-    <div className="card text-center" role="alert">
-      <p>{message}</p>
-      {onRetry && (
-        <button className="btn btn-secondary mt-4" onClick={onRetry}>
-          다시 시도
-        </button>
-      )}
-    </div>
+    <EmptyState
+      tone="error"
+      icon="error"
+      title={message}
+      action={
+        onRetry && (
+          <button className="btn btn-secondary" onClick={onRetry}>
+            다시 시도
+          </button>
+        )
+      }
+    />
   );
 }
 
@@ -60,7 +74,7 @@ export function Progress({ done, total, label }) {
     <div>
       <div className="mb-2 flex items-baseline justify-between">
         <span className="small font-semibold">{label}</span>
-        <span className="small muted tabular-nums">
+        <span className="small muted num">
           {done} / {total}
         </span>
       </div>

@@ -1,4 +1,4 @@
-// GET /api/visits/{id}?token= — T-U-09 / P-U-08 추억 상세 (사진 서명 링크, 순례 메모)
+// [T-U-09] 방문 상세
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, route, serviceOf, uuidOrNull } from '@/lib/server/http';
 import { requireOwnVisit, requireToken, tokenCodeFrom } from '@/lib/server/token';

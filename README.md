@@ -74,10 +74,10 @@ chak-web/
 ## Vercel 배포
 
 1. GitHub에 올리고 Vercel 프로젝트에 연결합니다(.env.local은 올라가지 않음).
-2. Settings → Domains: 관광 웹 = `chack-gamma.vercel.app`. 순례 웹 주소는 아직 없음(정해지면 추가).
+2. Settings → Domains: 관광 웹 = `chack-gamma.vercel.app`, 순례 웹 = `chack-pilgrim.vercel.app`.
 3. Settings → Environment Variables에 `.env.local` 값을 넣고 주소 목록을 바꿉니다.
    - `TOUR_HOSTS=chack-gamma.vercel.app,tour.localhost`
-   - `PILGRIM_HOSTS=pilgrim.localhost` (순례 주소가 정해지면 맨 앞에 추가)
+   - `PILGRIM_HOSTS=chack-pilgrim.vercel.app,pilgrim.localhost`
    - `SUPER_ADMIN_*`은 넣지 않아도 됩니다.
 4. 카카오 개발자 콘솔 Web 사이트 도메인에도 두 주소를 등록합니다.
 

@@ -1,4 +1,5 @@
-// 가상 리더 (/dev/reader-sim): NFC 기기 없이 실제와 같은 도장 함수로 태그 (최고 관리자 + ENABLE_DEV_TOOLS=true)
+// 가상 리더
+// 꺼져 있으면 없는 척
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route, uuidOrNull } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';
@@ -28,7 +29,7 @@ export const POST = route(async (req) => {
   const at = b.tagged_at && !Number.isNaN(Date.parse(b.tagged_at)) ? new Date(b.tagged_at).toISOString() : new Date().toISOString();
   const code = normalizeKeyringCode(b.code) || null;
   const sb = supabaseAdmin();
-  const r = must(await sb.rpc('record_stamp_by_reader', { p_reader_id: rid, p_code: code, p_chip_uid: null, p_tagged_at: at }));
+  const r = must(await sb.rpc('record_stamp_by_reader', { p_reader_id: rid, p_code: code, p_chip_uid_hash: null, p_tagged_at: at }));
   await sb.from('stamp_logs').insert({ reader_id: rid, code, tagged_at: at, result: r.result, error: 'sim' });
   return json({ ok: true, result: r });
 });

@@ -1,4 +1,4 @@
-// S-01 기관 관리 — 목록(두 웹 모두) · 만들기
+// [S-01] 기관 목록/생성
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { HttpError, json, must, readJson, route } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/auth';

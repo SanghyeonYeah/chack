@@ -52,7 +52,7 @@ export default function ProfilePage() {
       {d.points && (
         <section className="card mt-6">
           <p className="section-label">포인트</p>
-          <p className="mt-1 font-serif text-[36px] font-bold tabular-nums">{d.points.balance.toLocaleString()}P</p>
+          <p className="amount mt-1">{d.points.balance.toLocaleString()}P</p>
           <button className="btn btn-secondary btn-block mt-4" onClick={() => setExchange(true)}>포인트 사용하기</button>
           {d.points.ledger.length > 0 && (
             <ul className="mt-5 divide-y divide-line">
@@ -62,7 +62,7 @@ export default function ProfilePage() {
                     <span className="block truncate">{l.label} {KIND[l.kind]}</span>
                     <span className="small muted">{md(l.created_at)}</span>
                   </span>
-                  <span className={`font-semibold tabular-nums ${l.points >= 0 ? 'text-primary' : 'text-error'}`}>
+                  <span className={`font-semibold tabular-nums ${l.points >= 0 ? 'text-accent' : 'text-error'}`}>
                     {l.points >= 0 ? '+' : ''}{l.points.toLocaleString()}P
                   </span>
                 </li>

@@ -1,4 +1,4 @@
-// GET /api/regions?token= — 지역 + 보이는 관광지 수 + (키링 있으면) 내 완주 수
+// [T-U-03] 지역 목록
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { json, must, route, serviceOf } from '@/lib/server/http';
 import { optionalToken } from '@/lib/server/optional-token';
