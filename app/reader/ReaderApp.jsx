@@ -137,11 +137,12 @@ export default function ReaderApp() {
           setScreen('setup-needed');
           return;
         }
-        if (res.status >= 400 && res.status < 500) {
+        // 429(1분 120건 초과)는 5xx 처럼 기기에 저장했다가 다시 보냄
+        if (res.status >= 400 && res.status < 500 && res.status !== 429) {
           show(messageFor({ result: 'ERROR' }, cfg.service));
           return;
         }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`); // 5xx → 기기에 저장
+        if (!res.ok) throw new Error(`HTTP ${res.status}`); // 5xx, 429 → 기기에 저장
         const data = await res.json();
         const result = data?.results?.[0];
         if (!result) throw new Error('empty');

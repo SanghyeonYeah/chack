@@ -49,7 +49,7 @@ async function log(sb, readerId, item, uidHash, result, error) {
 }
 
 // Bearer <리더 토큰>
-// items 최대 50 (오프라인 큐). 항목: code, picc+cmac(SUN), chip_uid, tagged_at, client_event_id
+// items 최대 50 (오프라인 큐). 항목: code, picc+cmac(SUN), chip_uid, tagged_at, client_event_id(필수, uuid)
 // 판정은 record_stamp() 가 다 함. 여기선 SUN 검증 + UID 해시만
 export async function POST(req) {
   const token = bearer(req);
@@ -58,6 +58,11 @@ export async function POST(req) {
   const body = await req.json().catch(() => null);
   const items = Array.isArray(body?.items) ? body.items : [];
   if (items.length === 0 || items.length > 50) return json({ ok: false, error: 'BAD_REQUEST', results: [] }, 400);
+  // 멱등 처리와 1분 120건 제한이 client_event_id 로 셈. 없으면 제한을 피해 감
+  // 하나라도 없으면 찍기 전에 전부 거절 (반만 찍고 400 이면 리더가 어디까지 됐는지 모름)
+  if (items.some((it) => !uuidOrNull(it?.client_event_id))) {
+    return json({ ok: false, error: 'CLIENT_EVENT_ID_REQUIRED', results: [] }, 400);
+  }
 
   const sb = supabaseAdmin();
   const results = [];
@@ -113,6 +118,12 @@ export async function POST(req) {
     if (data.result === 'READER_INVALID' || data.result === 'READER_INACTIVE') {
       await flush();
       return json({ ok: false, error: data.result, results }, 401);
+    }
+    if (data.result === 'RATE_LIMITED') {
+      // 여기서 멈추고 처리된 데까지만. results 에 넣으면 리더가 처리된 줄 알고 큐에서 지움 -> 도장 유실
+      // 건너뛰고 계속해도 안 됨. 뒤 항목이 먼저 찍히면 SUN 카운터 순서 꼬임
+      await flush();
+      return json({ ok: false, error: 'RATE_LIMITED', results }, 429);
     }
     // reader_id 는 리더한테 돌려줄 필요 없음
     const { reader_id: _r, repeated: _p, ...out } = data;
